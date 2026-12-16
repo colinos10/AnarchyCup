@@ -34,11 +34,13 @@ Ne jamais publier le fichier `.env` : il est exclu par le `.gitignore`.
 
 ## Hébergement sur ecloudserv
 
-1. Créer une base **PostgreSQL** dans le panel, et copier sa chaîne de connexion dans `DATABASE_URL`.
-2. Créer un conteneur **Node.js** relié à ce dépôt GitHub.
-   - Installation : `npm ci && npm run build`
-   - Démarrage : `npm run db:migrate:prod && npm start`
-3. Renseigner les variables d'environnement du `.env` dans le panel (pas dans le dépôt).
+Le conteneur Node.js d'ecloudserv installe les dépendances (`npm install`) puis lance le fichier indiqué dans **Main file**. Le fichier `start.js` s'occupe du reste : il compile le bot, met la base à jour, puis le démarre.
+
+1. Créer une base **PostgreSQL** (serveur dédié) et copier son URL de connexion.
+2. Créer un conteneur **Node.js** (image Nodejs 22).
+3. Onglet **Paramètres** du conteneur : **Main file** = `start.js`, et activer le redémarrage automatique.
+4. Onglet **Variables et secrets** : les variables du `.env` (dont `DATABASE_URL`), plus `TRUST_PROXY=1`. Ne pas définir `NODE_ENV=production` (la compilation a besoin des outils de développement).
+5. **Projets → Nouveau projet** : dépôt `colinos10/AnarchyCup`, branche `main`, conteneur cible, déploiement automatique activé. Les champs Installation et Construction peuvent rester vides : `start.js` s'en charge au démarrage.
 
 ## Overlays
 

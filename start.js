@@ -1,0 +1,49 @@
+// =====================================================================
+// 🚀 Lanceur pour l'hébergement (ecloudserv / Pterodactyl)
+// Réglage du conteneur : « Main file » = start.js
+//
+// Le conteneur installe les dépendances (npm install), puis lance ce fichier.
+// Ici on : 1) compile le TypeScript, 2) met la base à jour, 3) démarre le bot.
+// Sur ton PC, continue d'utiliser « npm run dev ».
+// =====================================================================
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const node = process.execPath;
+
+function step(label, args) {
+  console.log(`\n▶ ${label}`);
+  execFileSync(node, args, { cwd: root, stdio: 'inherit', env: process.env });
+}
+
+try {
+  // 1. Compilation src/ → dist/
+  const tsc = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
+  if (!existsSync(tsc)) {
+    throw new Error('TypeScript introuvable : les dépendances ne sont pas installées (npm install).');
+  }
+  step('Compilation du bot (tsc)…', [tsc, '-p', 'tsconfig.json']);
+
+  // 2. Mise à jour de la base (crée les nouvelles tables si besoin)
+  if (process.env.DATABASE_URL) {
+    step('Mise à jour de la base de données…', ['dist/db/migrate.js']);
+  } else {
+    console.log('\n⚠️ DATABASE_URL absent : base de la ligue désactivée, le bot utilise les fichiers JSON.');
+  }
+} catch (err) {
+  console.error(`\n❌ Démarrage interrompu : ${err.message}`);
+  process.exit(1);
+}
+
+// 3. Lancement du bot dans un processus Node propre
+console.log('\n▶ Démarrage du bot…\n');
+const bot = spawn(node, ['dist/index.js'], { cwd: root, stdio: 'inherit', env: process.env });
+
+// Ctrl+C / arrêt du conteneur : on prévient le bot pour qu'il sauvegarde avant de quitter
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => bot.kill(signal));
+}
+bot.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
