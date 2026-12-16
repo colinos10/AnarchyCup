@@ -1,0 +1,85 @@
+import { Link } from 'react-router-dom';
+import type { Match, Team, TeamRef } from './api';
+import { fmtShort, fmtTime, isFinished, MATCH_STATUS } from './format';
+
+export function TeamBadge({ team, size = 40 }: { team: { tag: string; logoUrl?: string | null } | null; size?: number }) {
+  if (!team) return <span className="badge badge--empty" style={{ width: size, height: size }} aria-hidden />;
+  if (team.logoUrl) {
+    return <img className="badge" src={team.logoUrl} alt="" width={size} height={size} loading="lazy" />;
+  }
+  return (
+    <span className="badge badge--tag" style={{ width: size, height: size, fontSize: size * 0.42 }} aria-hidden>
+      {team.tag.slice(0, 3)}
+    </span>
+  );
+}
+
+export function TeamName({ team }: { team: TeamRef | null }) {
+  if (!team) return <span className="muted">À déterminer</span>;
+  return (
+    <Link className="team-link" to={`/equipes/${team.tag}`}>
+      <strong>{team.tag}</strong> <span className="team-link__name">{team.name}</span>
+    </Link>
+  );
+}
+
+/** Une ligne de match : équipes face à face, score ou horaire au centre. */
+export function MatchRow({ match, highlight }: { match: Match; highlight?: string }) {
+  const done = isFinished(match.status);
+  const aWon = done && match.winnerId === match.teamA?.id;
+  const bWon = done && match.winnerId === match.teamB?.id;
+  const flagged = !['scheduled', 'confirmed'].includes(match.status);
+  return (
+    <li className={`match ${highlight && [match.teamA?.tag, match.teamB?.tag].includes(highlight) ? 'match--mine' : ''}`}>
+      <span className={`match__side match__side--a ${aWon ? 'is-winner' : ''} ${bWon ? 'is-loser' : ''}`}>
+        <TeamName team={match.teamA} />
+      </span>
+      <span className="match__center">
+        {done ? (
+          <span className="score">
+            <span className={aWon ? 'score--win' : ''}>{match.scoreA}</span>
+            <span className="score__sep">:</span>
+            <span className={bWon ? 'score--win' : ''}>{match.scoreB}</span>
+          </span>
+        ) : (
+          <span className="when">
+            <span>{fmtShort(match.scheduledAt)}</span>
+            <strong>{fmtTime(match.scheduledAt)}</strong>
+          </span>
+        )}
+        <span className="format">Bo{match.bestOf}</span>
+      </span>
+      <span className={`match__side match__side--b ${bWon ? 'is-winner' : ''} ${aWon ? 'is-loser' : ''}`}>
+        <TeamName team={match.teamB} />
+      </span>
+      {flagged && <span className={`chip chip--${match.status}`}>{MATCH_STATUS[match.status] ?? match.status}</span>}
+    </li>
+  );
+}
+
+export function Loading() {
+  return <p className="state" role="status">Chargement…</p>;
+}
+
+export function ErrorState({ message }: { message: string }) {
+  return <p className="state state--error" role="alert">{message}</p>;
+}
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="empty">{children}</div>;
+}
+
+export function roundLabel(m: Match) {
+  if (m.phase === 'division') return `Division ${m.divisionTier}, journée ${m.round}`;
+  if (m.phase === 'seeding') return `Placement, ronde ${m.round}`;
+  if (m.phase === 'playoffs') return `Playoffs, tour ${m.round}`;
+  return `Barrages, tour ${m.round}`;
+}
+
+export function rosterOf(team: Team) {
+  return {
+    // Le capitaine en tête, puis les autres titulaires
+    starters: team.players.filter((p) => !p.isSubstitute).sort((a, b) => Number(b.isCaptain) - Number(a.isCaptain)),
+    subs: team.players.filter((p) => p.isSubstitute)
+  };
+}

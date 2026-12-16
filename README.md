@@ -1,6 +1,6 @@
-# Anarchy Cup — Bot Discord & overlays
+# Anarchy Cup — Bot Discord, site & overlays
 
-Bot Discord (TypeScript, discord.js) de la ligue Paladins **Anarchy Cup** : équipes, draft, veto de maps, prédictions, overlays OBS et extension Twitch.
+Bot Discord (TypeScript, discord.js) et site web de la ligue Paladins **Anarchy Cup** : équipes, calendrier, résultats, classement, draft, veto de maps, prédictions, overlays OBS et extension Twitch. Le site est servi par le bot lui-même et partage sa base de données.
 
 ## Installation
 
@@ -41,6 +41,15 @@ Le conteneur Node.js d'ecloudserv installe les dépendances (`npm install`) puis
 3. Onglet **Paramètres** du conteneur : **Main file** = `start.js`, et activer le redémarrage automatique.
 4. Onglet **Variables et secrets** : les variables du `.env` (dont `DATABASE_URL`), plus `TRUST_PROXY=1`. Ne pas définir `NODE_ENV=production` (la compilation a besoin des outils de développement).
 5. **Projets → Nouveau projet** : dépôt `colinos10/AnarchyCup`, branche `main`, conteneur cible, déploiement automatique activé. Les champs Installation et Construction peuvent rester vides : `start.js` s'en charge au démarrage.
+
+## Site de la ligue
+
+Le site (dossier `web/`, React + Vite) est construit par `start.js` et servi par le bot à la racine de son adresse : accueil, matchs, classement, équipes, règlement et profil joueur (connexion Discord).
+
+- Développement : lancer le bot (`npm run dev`), puis `npm run dev:web` et ouvrir http://localhost:5173
+- Construction manuelle : `npm run build:web`
+- Connexion Discord : renseigner `PUBLIC_URL` et `DISCORD_CLIENT_SECRET`, et ajouter `PUBLIC_URL/auth/discord/callback` dans le portail développeur Discord (OAuth2 → Redirects).
+- Le règlement affiché se modifie dans `web/src/pages/Rules.tsx`.
 
 ## Overlays
 

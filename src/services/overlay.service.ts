@@ -7,6 +7,10 @@ import { teamsRouter, teamsService } from './teams.service.js';
 import { matchRouter } from './match.service.js';
 import { predictionRouter } from './prediction.service.js';
 import { leagueRouter } from './league-api.service.js';
+import fs from 'fs';
+import { authRouter } from '../web/auth.router.js';
+import { siteApiRouter } from '../web/site-api.router.js';
+import { loadSiteUser, purgeExpiredSessions } from '../web/session.js';
 import { requireAdminForWrites } from '../middleware/auth.js';
 import { apiLimiter, voteLimiter, streamLimiter } from '../middleware/rate-limit.js';
 
@@ -46,6 +50,10 @@ app.use('/api', apiLimiter);
 // 🔐 Toute écriture sur /api exige le token admin (sauf le vote viewer, vérifié par JWT Twitch)
 app.use(requireAdminForWrites);
 
+// 👤 Joueur connecté au site (cookie de session), disponible dans req.siteUser
+app.use(['/api/site', '/auth'], loadSiteUser);
+setInterval(purgeExpiredSessions, 6 * 60 * 60 * 1000).unref();
+
 // ==========================================
 // 📁 DISTRIBUTION DES FICHIERS STATIQUES
 // ==========================================
@@ -72,6 +80,25 @@ app.use(teamsRouter);
 app.use(matchRouter);
 app.use(predictionRouter);
 app.use(leagueRouter);
+app.use(authRouter);
+app.use(siteApiRouter);
+
+// ==========================================
+// 🖥️ SITE DE LA LIGUE (web/dist, construit par « npm run build:web »)
+// Les overlays (/veto, /bracket, /rosters, /match, /draft/caster…) sont déclarés avant
+// et restent prioritaires ; tout le reste affiche le site.
+// ==========================================
+const WEB_DIR = path.join(process.cwd(), 'web', 'dist');
+app.use(express.static(WEB_DIR, { index: false, maxAge: '1h' }));
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || req.path.startsWith('/api/') || req.path.startsWith('/auth/')) return next();
+  const indexFile = path.join(WEB_DIR, 'index.html');
+  if (!fs.existsSync(indexFile)) {
+    return res.status(503).send('Le site n\'est pas encore construit (npm run build:web).');
+  }
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(indexFile);
+});
 
 // ==========================================
 // 🚀 DÉMARRAGE DU SERVEUR

@@ -6,6 +6,7 @@
 # Dépendances et build
 node_modules/
 dist/
+web/dist/
 
 # Données runtime
 data/*.json

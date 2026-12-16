@@ -3,7 +3,7 @@
 // Réglage du conteneur : « Main file » = start.js
 //
 // Le conteneur installe les dépendances (npm install), puis lance ce fichier.
-// Ici on : 1) compile le TypeScript, 2) met la base à jour, 3) démarre le bot.
+// Ici on : 1) compile le bot et construit le site, 2) met la base à jour, 3) démarre le bot.
 // Sur ton PC, continue d'utiliser « npm run dev ».
 // =====================================================================
 // Sur ecloudserv, les variables du panel sont écrites dans le fichier .env : on le lit d'abord
@@ -28,6 +28,12 @@ try {
     throw new Error('TypeScript introuvable : les dépendances ne sont pas installées (npm install).');
   }
   step('Compilation du bot (tsc)…', [tsc, '-p', 'tsconfig.json']);
+
+  // 1 bis. Construction du site de la ligue (web/ → web/dist)
+  const vite = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
+  if (existsSync(vite)) {
+    step('Construction du site (vite)…', [vite, 'build', '--config', 'web/vite.config.ts', '--logLevel', 'warn']);
+  }
 
   // 2. Mise à jour de la base (crée les nouvelles tables si besoin)
   if (process.env.DATABASE_URL) {

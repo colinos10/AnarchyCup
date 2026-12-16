@@ -45,6 +45,8 @@ export function requireAdminForWrites(req: Request, res: Response, next: NextFun
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return next();
   if (!req.path.startsWith('/api/')) return next();
   if (PUBLIC_WRITE_ROUTES.has(req.path)) return next();
+  // Le site a sa propre protection : session Discord + vérification de l'origine
+  if (req.path.startsWith('/api/site/')) return next();
 
   if (!isAdminRequest(req)) {
     return res.status(401).json({ error: 'Non autorisé : token admin manquant ou invalide' });

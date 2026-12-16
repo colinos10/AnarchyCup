@@ -14,7 +14,7 @@ if (!connectionString) {
 export const pool = connectionString
   ? new pg.Pool({
       connectionString,
-      max: 10,
+      max: parseInt(process.env.DATABASE_POOL_MAX || '10', 10),
       idleTimeoutMillis: 30_000,
       // DATABASE_SSL=true si l'hébergeur exige une connexion chiffrée
       ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined
