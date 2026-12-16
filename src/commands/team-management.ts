@@ -76,7 +76,7 @@ export async function handleTeamButtons(interaction: ButtonInteraction) {
 
       // Synchroniser avec teamsService
       const existingTeam = teamsService.findTeam(tag) || teamsService.findTeam(cleanTeamName);
-      teamsService.setTeam({
+      await teamsService.setTeam({
         id: existingTeam?.id || `team_${tag.toLowerCase()}`,
         name: existingTeam?.name || cleanTeamName,
         tag: tag.toUpperCase(),
@@ -148,6 +148,21 @@ export async function handleTeamUserSelect(interaction: UserSelectMenuInteractio
   // Filtrer pour éviter que le capitaine ne se sélectionne lui-même
   const selectedUserIds = interaction.values.filter(id => id !== captainId);
 
+  // Règle de la ligue : un joueur ne peut être que dans une seule équipe par saison.
+  // On vérifie AVANT de toucher aux rôles Discord.
+  const alreadyTaken = selectedUserIds
+    .map((id) => ({ id, team: teamsService.getAllTeams().find((t) => t.tag.toUpperCase() !== tag && t.players.some((p) => p.discordId === id)) }))
+    .filter((x) => x.team);
+  if (alreadyTaken.length > 0) {
+    const list = alreadyTaken.map((x) => `<@${x.id}> (déjà dans **[${x.team!.tag}]**)`).join(', ');
+    await interaction.editReply(`❌ Roster non modifié : ${list}. Un joueur ne peut être que dans une seule équipe par saison.`);
+    return;
+  }
+  if (1 + selectedUserIds.length > 7) {
+    await interaction.editReply('❌ Roster non modifié : 7 joueurs maximum par équipe (5 titulaires + 2 remplaçants).');
+    return;
+  }
+
   // 2. Recherche robuste du rôle de l'équipe (par Nom, Tag ou ID stocké dans le champ)
   const roleMentionMatch = oldEmbed.fields.find(f => f.name.includes('Informations'))?.value.match(/<@&(\d+)>/);
   const storedRoleId = roleMentionMatch ? roleMentionMatch[1] : null;
@@ -181,7 +196,7 @@ export async function handleTeamUserSelect(interaction: UserSelectMenuInteractio
       playersForService.push({
         name: capProfile?.ign || captainMember.displayName.replace(/^\[.*?\]\s*/, ''),
         discordId: captainId,
-        role: (capProfile?.mainRole as any) || 'CAPTAIN',
+        role: (capProfile?.mainRole?.toUpperCase() as any) || 'FLEX',
         isCaptain: true
       });
     }
@@ -237,7 +252,7 @@ export async function handleTeamUserSelect(interaction: UserSelectMenuInteractio
       playersForService.push({
         name: playerProfile?.ign || cleanBaseName,
         discordId: userId,
-        role: (playerProfile?.mainRole as any) || 'FLEX',
+        role: (playerProfile?.mainRole?.toUpperCase() as any) || 'FLEX',
         isCaptain: false
       });
     } catch (e: any) {
@@ -248,13 +263,20 @@ export async function handleTeamUserSelect(interaction: UserSelectMenuInteractio
   // 6. Sauvegarde immédiate dans teamsService
   const cleanTeamName = teamNom || `Team ${tag}`;
   const existingTeam = teamsService.findTeam(tag) || teamsService.findTeam(cleanTeamName);
-  teamsService.setTeam({
-    id: existingTeam?.id || `team_${tag.toLowerCase()}`,
-    name: existingTeam?.name || cleanTeamName,
-    tag: tag,
-    challongeParticipantId: existingTeam?.challongeParticipantId,
-    players: playersForService
-  });
+  try {
+    await teamsService.setTeam({
+      id: existingTeam?.id || tag.toLowerCase(),
+      name: existingTeam?.name || cleanTeamName,
+      tag: tag,
+      logo: existingTeam?.logo,
+      challongeParticipantId: existingTeam?.challongeParticipantId,
+      players: playersForService
+    });
+  } catch (err: any) {
+    LoggerService.warn(`Roster [${tag}] non enregistré dans la base : ${err.message}`, 'TEAMS_STORE');
+    await interaction.followUp({ content: `❌ Le roster n'a pas pu être enregistré : ${err.message}`, ephemeral: true }).catch(() => null);
+    return;
+  }
 
   // 7. Construction du nouveau Roster Discord
   const newRoster = [

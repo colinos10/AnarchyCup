@@ -9,6 +9,7 @@ import {
 import { challongeAPI, TOURNAMENT_SLUG } from '../services/challonge.js';
 import { updateServerStats } from '../services/stats.service.js';
 import { LoggerService } from '../services/logger.js';
+import { teamsService } from '../services/teams.service.js';
 import { TOURNAMENT_CONFIG } from '../config/constants.js';
 
 const CAPTAIN_ROLE_ID = '1547995487276367974';
@@ -156,6 +157,21 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     // 4. Suppression du Rôle Discord
     await role.delete(`Suppression demandée par ${interaction.user.tag}`);
 
+    // 4 bis. Dissolution dans la base de la ligue (l'historique des matchs est conservé)
+    const tagInRole = cleanTeamName.match(/\[(.*?)\]/)?.[1];
+    const leagueTeam =
+      (tagInRole && teamsService.findTeam(tagInRole)) ||
+      teamsService.findTeam(cleanTeamName.replace(/\[.*?\]\s*/, '').trim()) ||
+      teamsService.findTeam(cleanTeamName);
+    let leagueRemoved = false;
+    if (leagueTeam) {
+      try {
+        leagueRemoved = await teamsService.deleteTeam(leagueTeam.id);
+      } catch (err: any) {
+        LoggerService.warn(`Équipe [${leagueTeam.tag}] non retirée de la base : ${err.message}`, 'TEAM_DELETE');
+      }
+    }
+
     // 5. Mise à jour des stats du serveur
     await updateServerStats(guild);
 
@@ -169,7 +185,8 @@ export async function execute(interaction: ChatInputCommandInteraction) {
       [
         { name: '🎭 Équipe', value: `\`${teamNameRaw}\``, inline: true },
         { name: '📁 Salons supprimés', value: `${channelsDeletedCount}`, inline: true },
-        { name: '🏆 Challonge', value: challongeDeleted ? '✅ Retiré' : '⚠️ Non trouvé', inline: true }
+        { name: '🏆 Challonge', value: challongeDeleted ? '✅ Retiré' : '⚠️ Non trouvé', inline: true },
+        { name: '🗄️ Ligue', value: leagueRemoved ? '✅ Équipe dissoute' : '⚠️ Non trouvée', inline: true }
       ]
     );
 

@@ -25,6 +25,8 @@ import { LoggerService } from './services/logger.js';
 import { startOverlayServer } from './services/overlay.service.js';
 import { startChallongeTracker } from './services/challonge-tracker.service.js';
 import { setDraftDiscordClient } from './services/draft.service.js';
+import { teamsService } from './services/teams.service.js';
+import { playerService } from './services/player.service.js';
 
 if (!process.env.DISCORD_TOKEN) {
   console.error('\x1b[31m[FATAL] La variable DISCORD_TOKEN est absente du fichier .env\x1b[0m');
@@ -150,4 +152,17 @@ process.on('uncaughtException', (error) => {
   LoggerService.error('Exception non capturée', error, 'PROCESS');
 });
 
-client.login(process.env.DISCORD_TOKEN);
+// Chargement des équipes et joueurs depuis la base AVANT de se connecter à Discord :
+// aucune commande ne peut arriver tant que les données ne sont pas prêtes.
+(async () => {
+  try {
+    await teamsService.init();
+    await playerService.init();
+  } catch (err: any) {
+    console.error('\x1b[31m[FATAL] Impossible de charger les données de la ligue depuis la base :\x1b[0m', err.message);
+    console.error('Vérifie DATABASE_URL dans le .env, et lance « npm run db:migrate » si les tables n\'existent pas.');
+    process.exit(1);
+  }
+
+  await client.login(process.env.DISCORD_TOKEN);
+})();

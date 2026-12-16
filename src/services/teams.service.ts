@@ -4,6 +4,10 @@ import fs from 'fs';
 import path from 'path';
 import { challongeAPI, TOURNAMENT_SLUG } from './challonge.js';
 import { readJsonSafe, writeJsonAtomic } from '../utils/json-store.js';
+import { pool } from '../db/index.js';
+import {
+  loadActiveTeams, countActiveTeams, saveTeam, disbandTeam, normalizeRole, LeagueError, type DbTeam
+} from '../db/league.repository.js';
 
 export type RoleType = 'FRONTLINE' | 'DAMAGE' | 'FLANK' | 'SUPPORT' | 'FLEX';
 
@@ -21,6 +25,7 @@ export interface RosterTeam {
   logo?: string;
   logoUrl?: string;
   challongeParticipantId?: string | number;
+  dbId?: string;               // identifiant dans PostgreSQL
   players: PlayerInfo[];
 }
 
@@ -37,12 +42,86 @@ function isImageUrl(str: string): boolean {
   );
 }
 
+/** Identifiant interne d'une équipe : son tag en minuscules (ex. « rvl »). */
+function teamKey(tagOrId: string): string {
+  return tagOrId.trim().toLowerCase().replace(/^team_/, '').replace(/[^a-z0-9]/g, '');
+}
+
+function fromDb(team: DbTeam): RosterTeam {
+  return {
+    id: teamKey(team.tag),
+    name: team.name,
+    tag: team.tag,
+    logo: team.logoUrl,
+    logoUrl: team.logoUrl,
+    challongeParticipantId: team.challongeParticipantId,
+    dbId: team.dbId,
+    players: team.players.map((p) => ({ ...p }))
+  };
+}
+
+/**
+ * Équipes et rosters.
+ * - Avec DATABASE_URL : PostgreSQL est la source de vérité. Une copie reste en mémoire
+ *   pour des lectures instantanées, et data/teams.json est réécrit en miroir
+ *   (d'autres parties du bot le lisent encore).
+ * - Sans DATABASE_URL : fonctionnement d'origine, uniquement avec data/teams.json.
+ */
 class TeamsService {
   private teams: Map<string, RosterTeam> = new Map();
   private dataFilePath = path.join(process.cwd(), 'data', 'teams.json');
+  private readonly useDb = !!pool;
 
   constructor() {
+    // Lecture immédiate du fichier : le bot a des équipes en mémoire dès le démarrage,
+    // puis init() les remplace par celles de la base.
     this.loadFromDisk();
+  }
+
+  /** À appeler au démarrage du bot, avant de traiter les commandes. */
+  public async init(): Promise<void> {
+    if (!this.useDb) {
+      console.log('[TeamsService] Mode fichier (data/teams.json) : DATABASE_URL non configuré.');
+      return;
+    }
+
+    // Première utilisation de la base : on y importe les équipes du fichier
+    if ((await countActiveTeams()) === 0 && this.teams.size > 0) {
+      let imported = 0;
+      for (const team of Array.from(this.teams.values())) {
+        try {
+          await saveTeam(this.toDbInput(team));
+          imported++;
+        } catch (err: any) {
+          console.warn(`[TeamsService] Import de [${team.tag}] impossible : ${err.message}`);
+        }
+      }
+      console.log(`[TeamsService] ${imported} équipe(s) importée(s) de teams.json vers la base.`);
+    }
+
+    await this.reloadFromDb();
+    console.log(`[TeamsService] ${this.teams.size} équipe(s) chargée(s) depuis la base.`);
+  }
+
+  private async reloadFromDb(): Promise<void> {
+    const list = await loadActiveTeams();
+    this.teams = new Map(list.map((t) => [teamKey(t.tag), fromDb(t)]));
+    this.saveToDisk();
+  }
+
+  private toDbInput(team: RosterTeam) {
+    return {
+      name: team.name,
+      tag: team.tag,
+      logoUrl: team.logoUrl || team.logo,
+      challongeParticipantId: team.challongeParticipantId,
+      players: (team.players || []).map((p) => ({
+        name: p.name,
+        discordId: p.discordId,
+        role: normalizeRole(p.role),
+        isCaptain: !!p.isCaptain
+      }))
+    };
   }
 
   private loadFromDisk(): void {
@@ -57,8 +136,10 @@ class TeamsService {
         this.teams.clear();
         if (Array.isArray(list)) {
           list.forEach((t) => {
+            if (!t?.tag) return;
             if (t.logoUrl && !t.logo) t.logo = t.logoUrl;
             if (t.logo && !t.logoUrl) t.logoUrl = t.logo;
+            t.id = teamKey(t.tag);
             this.teams.set(t.id, t);
           });
         }
@@ -70,10 +151,6 @@ class TeamsService {
 
   private saveToDisk(): void {
     try {
-      const dataDir = path.dirname(this.dataFilePath);
-      if (!fs.existsSync(dataDir)) {
-        fs.mkdirSync(dataDir, { recursive: true });
-      }
       writeJsonAtomic(this.dataFilePath, Array.from(this.teams.values()));
     } catch (err) {
       console.error('[TeamsService] Erreur lors de la sauvegarde sur disque :', err);
@@ -98,7 +175,7 @@ class TeamsService {
         const tagMatch = rawName.match(/^\[(.*?)\]\s*(.*)$/) || rawName.match(/^\((.*?)\)\s*(.*)$/);
         const tag = tagMatch ? tagMatch[1].trim().toUpperCase() : rawName.substring(0, 4).toUpperCase();
         const teamName = tagMatch ? tagMatch[2].trim() : rawName;
-        const id = tag.toLowerCase().replace(/[^a-z0-9]/g, '-') || `team-${p.id}`;
+        const id = teamKey(tag) || `team${p.id}`;
 
         const existing = this.teams.get(id) || Array.from(this.teams.values()).find(t => String(t.challongeParticipantId) === String(p.id));
 
@@ -145,10 +222,12 @@ class TeamsService {
           players
         };
 
-        this.teams.set(teamObj.id, teamObj);
+        try {
+          await this.setTeam(teamObj);
+        } catch (err: any) {
+          console.warn(`[TeamsService] Synchro Challonge de [${teamObj.tag}] ignorée : ${err.message}`);
+        }
       }
-
-      this.saveToDisk();
     } catch (err: any) {
       console.error('[TeamsService] Erreur de synchronisation avec Challonge :', err?.response?.data || err?.message || err);
     }
@@ -165,36 +244,58 @@ class TeamsService {
   }
 
   public getTeamById(id: string): RosterTeam | undefined {
-    return this.teams.get(id);
+    return this.teams.get(teamKey(id));
   }
 
   public findTeam(query: string): RosterTeam | undefined {
     const q = query.trim().toLowerCase();
-    return Array.from(this.teams.values()).find(
-      (t) => t.tag.toLowerCase() === q || t.name.toLowerCase() === q || t.id.toLowerCase() === q || String(t.challongeParticipantId) === q
+    return (
+      this.teams.get(teamKey(q)) ||
+      Array.from(this.teams.values()).find(
+        (t) => t.tag.toLowerCase() === q || t.name.toLowerCase() === q || String(t.challongeParticipantId) === q
+      )
     );
   }
 
-  public setTeam(team: RosterTeam): RosterTeam {
+  /**
+   * Crée ou met à jour une équipe et son roster.
+   * Lève une LeagueError (message lisible) si une règle est enfreinte :
+   * joueur déjà dans une autre équipe, roster de plus de 7 joueurs, tag ou nom déjà pris…
+   */
+  public async setTeam(team: RosterTeam): Promise<RosterTeam> {
     if (team.logoUrl && !team.logo) team.logo = team.logoUrl;
     if (team.logo && !team.logoUrl) team.logoUrl = team.logo;
 
-    if (Array.isArray(team.players)) {
-      team.players = team.players.map(p => ({
-        ...p,
-        name: p.name.replace(/^\[.*?\]\s*/, '').trim()
-      }));
+    team.players = (Array.isArray(team.players) ? team.players : []).map((p) => ({
+      ...p,
+      name: String(p.name || '').replace(/^\[.*?\]\s*/, '').trim(),
+      role: normalizeRole(p.role)
+    }));
+
+    if (this.useDb) {
+      const saved = fromDb(await saveTeam(this.toDbInput(team)));
+      this.teams.set(saved.id, saved);
+      this.saveToDisk();
+      return saved;
     }
 
+    team.id = teamKey(team.tag);
     this.teams.set(team.id, team);
     this.saveToDisk();
     return team;
   }
 
-  public deleteTeam(id: string): boolean {
-    const deleted = this.teams.delete(id);
-    if (deleted) this.saveToDisk();
-    return deleted;
+  /** Supprime une équipe des listes (en base, elle est « dissoute » et son historique est gardé). */
+  public async deleteTeam(id: string): Promise<boolean> {
+    const team = this.getTeamById(id) || this.findTeam(id);
+    if (!team) return false;
+
+    if (this.useDb) {
+      await disbandTeam(team.tag);
+    }
+    this.teams.delete(team.id);
+    this.saveToDisk();
+    return true;
   }
 }
 
@@ -234,24 +335,28 @@ teamsRouter.get('/api/teams/:id', (req, res) => {
 });
 
 // API: Création / Mise à jour
-teamsRouter.post('/api/teams', (req, res) => {
+teamsRouter.post('/api/teams', async (req, res) => {
   const data = req.body as RosterTeam;
   if (!data?.name || !data?.tag) {
     return res.status(400).json({ error: 'Le nom et le tag sont obligatoires' });
   }
-  if (!data.id) {
-    data.id = data.tag.toLowerCase().replace(/[^a-z0-9]/g, '-');
-  }
+  data.id = teamKey(data.tag);
   if (!Array.isArray(data.players)) {
     data.players = [];
   }
-  const saved = teamsService.setTeam(data);
-  res.json(saved);
+  try {
+    const saved = await teamsService.setTeam(data);
+    res.json(saved);
+  } catch (err: any) {
+    if (err instanceof LeagueError) return res.status(400).json({ error: err.message });
+    console.error('[TeamsService] Erreur API /api/teams :', err);
+    res.status(500).json({ error: 'Erreur lors de l\'enregistrement de l\'équipe' });
+  }
 });
 
 // API: Suppression
-teamsRouter.delete('/api/teams/:id', (req, res) => {
-  const success = teamsService.deleteTeam(req.params.id);
+teamsRouter.delete('/api/teams/:id', async (req, res) => {
+  const success = await teamsService.deleteTeam(req.params.id);
   if (!success) return res.status(404).json({ error: 'Équipe introuvable' });
   res.json({ success: true, message: 'Équipe supprimée avec succès' });
 });

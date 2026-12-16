@@ -88,6 +88,18 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     return;
   }
 
+  // 3. Vérification dans la base de la ligue (tag, nom, joueur déjà dans une équipe)
+  const takenTeam = teamsService.findTeam(tag) || teamsService.getAllTeams().find((t) => t.name.toLowerCase() === nom.toLowerCase());
+  if (takenTeam) {
+    await interaction.editReply(`❌ Le tag **[${takenTeam.tag}]** ou le nom **${takenTeam.name}** est déjà utilisé par une équipe inscrite.`);
+    return;
+  }
+  const currentTeam = teamsService.getAllTeams().find((t) => t.players.some((p) => p.discordId === interaction.user.id));
+  if (currentTeam) {
+    await interaction.editReply(`❌ Tu fais déjà partie de l'équipe **[${currentTeam.tag}] ${currentTeam.name}** cette saison. Quitte-la avant d'en créer une autre.`);
+    return;
+  }
+
   const cleanChannelName = nom.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-');
   const logoAttachment = interaction.options.getAttachment('logo_fichier');
   const logoUrlInput = interaction.options.getString('logo_url');
@@ -275,9 +287,13 @@ export async function execute(interaction: ChatInputCommandInteraction) {
           }
         ]
       });
-      LoggerService.info(`Données de l'équipe [${tag}] enregistrées dans teamsService`, 'TEAMS_STORE');
+      LoggerService.info(`Données de l'équipe [${tag}] enregistrées dans la base de la ligue`, 'TEAMS_STORE');
     } catch (e: any) {
-      LoggerService.warn(`Impossible d'enregistrer l'équipe dans teamsService: ${e.message}`, 'TEAMS_STORE');
+      LoggerService.warn(`Impossible d'enregistrer l'équipe [${tag}] dans la base : ${e.message}`, 'TEAMS_STORE');
+      await interaction.followUp({
+        content: `⚠️ Les salons et rôles de l'équipe ont été créés, mais l'inscription dans la base de la ligue a échoué : ${e.message}\nPréviens un admin.`,
+        ephemeral: true
+      }).catch(() => null);
     }
 
     // 11. Logs & Mise à jour Stats

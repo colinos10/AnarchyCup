@@ -55,12 +55,18 @@ export async function execute(interaction: ChatInputCommandInteraction) {
   const platform = interaction.options.getString('plateforme', true) as any;
   const mainRole = interaction.options.getString('role') as any;
 
-  const profile = playerService.setPlayer({
+  let profile;
+  try {
+    profile = await playerService.setPlayer({
     discordId: interaction.user.id,
     ign,
     platform,
     mainRole
   });
+  } catch (err: any) {
+    await interaction.reply({ content: `❌ Impossible d'enregistrer ton profil : ${err.message}`, ephemeral: true });
+    return;
+  }
 
   const embed = new EmbedBuilder()
     .setColor(0x00AAFF)
