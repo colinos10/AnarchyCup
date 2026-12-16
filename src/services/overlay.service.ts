@@ -1,0 +1,98 @@
+import express from 'express';
+import path from 'path';
+import { mapbanRouter } from './mapban.service.js';
+import { bracketRouter } from './bracket.service.js';
+import { draftRouter, setDraftTeamDataProvider } from './draft.service.js';
+import { teamsRouter, teamsService } from './teams.service.js';
+import { matchRouter } from './match.service.js';
+import { predictionRouter } from './prediction.service.js';
+import { requireAdminForWrites } from '../middleware/auth.js';
+import { apiLimiter, voteLimiter, streamLimiter } from '../middleware/rate-limit.js';
+
+const app = express();
+const PORT = process.env.OVERLAY_PORT ? parseInt(process.env.OVERLAY_PORT, 10) : 3000;
+
+// ==========================================
+// 🌐 MIDDLEWARES
+// ==========================================
+
+// CORS permissif (nécessaire pour l'iFrame de l'extension Twitch et OBS Studio)
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
+// Parsers
+app.use(express.json({ limit: '200kb' }));
+app.use(express.urlencoded({ extended: true, limit: '200kb' }));
+
+// Derrière un tunnel (Cloudflare, ngrok) qui tourne sur la même machine, l'IP réelle du viewer
+// arrive dans X-Forwarded-For. 'loopback' ne fait confiance qu'à un proxy local.
+// Si ton proxy est sur une autre machine, mets TRUST_PROXY=1 dans le .env.
+app.set('trust proxy', process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY : 'loopback');
+
+// 🚦 Limites de requêtes (les overlays OBS en local et le caster ne sont pas concernés)
+app.use('/api/prediction/vote', voteLimiter);
+app.use(['/api/prediction-stream', '/api/draft-stream', '/api/veto-stream'], streamLimiter);
+app.use('/api', apiLimiter);
+
+// 🔐 Toute écriture sur /api exige le token admin (sauf le vote viewer, vérifié par JWT Twitch)
+app.use(requireAdminForWrites);
+
+// ==========================================
+// 📁 DISTRIBUTION DES FICHIERS STATIQUES
+// ==========================================
+app.use(express.static(path.join(process.cwd(), 'public')));
+app.use('/logos', express.static(path.join(process.cwd(), 'public', 'logos')));
+app.use('/champions', express.static(path.join(process.cwd(), 'public', 'champions')));
+app.use('/twitch', express.static(path.join(process.cwd(), 'twitch-extension')));
+
+// ==========================================
+// 🔗 LIAISONS INTER-SERVICES
+// ==========================================
+// Fourniture des rosters d'équipes au service de Champion Draft
+setDraftTeamDataProvider(() => {
+  return teamsService.getAllTeams();
+});
+
+// ==========================================
+// 🛣️ ROUTES & SOUS-SERVICES MODULAIRES
+// ==========================================
+app.use(mapbanRouter);
+app.use(bracketRouter);
+app.use(draftRouter);
+app.use(teamsRouter);
+app.use(matchRouter);
+app.use(predictionRouter);
+
+// ==========================================
+// 🚀 DÉMARRAGE DU SERVEUR
+// ==========================================
+export function startOverlayServer(): void {
+  app.listen(PORT, () => {
+    console.log(`\x1b[32m[OBS / TWITCH] Serveur overlay & API actif sur le port ${PORT}\x1b[0m`);
+    console.log(`\x1b[36m 👉 Map Pick & Ban    : http://localhost:${PORT}/veto\x1b[0m`);
+    console.log(`\x1b[36m 👉 Bracket Tournoi   : http://localhost:${PORT}/bracket\x1b[0m`);
+    console.log(`\x1b[36m 👉 Champion Draft OBS: http://localhost:${PORT}/draft\x1b[0m`);
+    console.log(`\x1b[36m 👉 Match Rosters OBS : http://localhost:${PORT}/rosters\x1b[0m`);
+    console.log(`\x1b[36m 👉 Match Banner OBS  : http://localhost:${PORT}/match\x1b[0m`);
+    console.log(`\x1b[35m 👉 Caster Dashboard  : http://localhost:${PORT}/draft/caster\x1b[0m`);
+    console.log(`\x1b[33m 🟣 Twitch Overlay Test: http://localhost:${PORT}/twitch/viewer.html\x1b[0m`);
+    console.log(`\x1b[35m 🎯 Prediction Stream : http://localhost:${PORT}/api/prediction-stream\x1b[0m`);
+  });
+}
+
+// ==========================================
+// 📦 RÉ-EXPORTS GLOBAUX
+// ==========================================
+export { mapbanRouter } from './mapban.service.js';
+export { bracketRouter } from './bracket.service.js';
+export { draftRouter, updateDraftOverlay, setDraftTeamDataProvider } from './draft.service.js';
+export { teamsService, teamsRouter, type RosterTeam, type PlayerInfo, type RoleType } from './teams.service.js';
+export { matchRouter, matchOverlayService, type ActiveMatchState } from './match.service.js';
+export { predictionRouter, predictionService } from './prediction.service.js';

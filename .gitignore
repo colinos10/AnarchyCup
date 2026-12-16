@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dépendances et build
+node_modules/
+dist/
+
+# Données runtime
+data/*.json
+data/*.bak
+data/*.tmp
+data/*.corrompu-*
+!data/.gitkeep
+
+# Divers
+*.log
+.DS_Store

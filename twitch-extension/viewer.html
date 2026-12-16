@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anarchy Cup - Esports Overlay</title>
+    <link rel="stylesheet" href="viewer.css">
+    <!-- Charge le polyfill des drapeaux pour Windows / Chrome -->
+    <script type="module">
+        import { polyfillCountryFlagEmojis } from "https://cdn.skypack.dev/country-flag-emoji-polyfill";
+        polyfillCountryFlagEmojis();
+    </script>
+</head>
+
+<body>
+    <div id="anarchy-hub" class="anarchy-hub-container">
+
+        <!-- POPUP VOTE EN DIRECT (S'affiche par-dessus quand un vote est lancé) -->
+        <div id="shotcall-live-overlay" class="shotcall-popup hidden">
+            <div class="shotcall-popup-header">
+                <div class="popup-live-tag">
+                    <span class="live-dot pulse"></span>
+                    <span>SHOTCALL EN COURS</span>
+                </div>
+                <div class="shotcall-timer-box">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-13H11v6l5.2 3.1.8-1.3-4.5-2.7V7z"/>
+                    </svg>
+                    <span id="popup-timer-text">45s</span>
+                </div>
+            </div>
+
+            <h3 id="popup-question-title" class="shotcall-popup-title">Qui va remporter la Manche 1 ?</h3>
+
+            <div class="shotcall-options-grid">
+                <button class="shotcall-vote-btn opt-blue" onclick="submitViewerVote(0)">
+                    <span class="opt-label" id="popup-opt1-label">Équipe Bleue</span>
+                    <span class="opt-percent" id="popup-opt1-pct">50%</span>
+                </button>
+                <button class="shotcall-vote-btn opt-red" onclick="submitViewerVote(1)">
+                    <span class="opt-label" id="popup-opt2-label">Équipe Rouge</span>
+                    <span class="opt-percent" id="popup-opt2-pct">50%</span>
+                </button>
+            </div>
+
+            <!-- Barre de progression temps -->
+            <div class="shotcall-progress-track">
+                <div id="popup-progress-bar" class="shotcall-progress-fill" style="width: 100%;"></div>
+            </div>
+        </div>
+
+        <!-- PANNEAU PRINCIPAL -->
+        <div class="anarchy-main-card">
+
+            <!-- HEADER HIGH-TECH -->
+            <header class="anarchy-header">
+                <div class="header-laser-line"></div>
+                <div class="header-inner">
+                    <div class="brand-badge">
+                        <span class="live-dot"></span>
+                        <span class="hub-title">ANARCHY CUP</span>
+                    </div>
+
+                    <!-- SÉLECTEUR DE LANGUES & SAISON -->
+                    <div class="header-controls">
+                        <select id="lang-switcher" class="lang-select" aria-label="Langue">
+                            <option value="fr">🇫🇷 FR</option>
+                            <option value="en">🇺🇸 EN</option>
+                            <option value="de">🇩🇪 DE</option>
+                            <option value="it">🇮🇹 IT</option>
+                            <option value="es-es">🇪🇸 ES</option>
+                            <option value="es-latam">🇲🇽 ES</option>
+                            <option value="pt-br">🇧🇷 PT</option>
+                            <option value="pt-pt">🇵🇹 PT</option>
+                            <option value="pl">🇵🇱 PL</option>
+                            <option value="ru">🇷🇺 RU</option>
+                            <option value="tr">🇹🇷 TR</option>
+                            <option value="ja">🇯🇵 JA</option>
+                            <option value="ko">🇰🇷 KO</option>
+                            <option value="zh-cn">🇨🇳 ZH</option>
+                            <option value="zh-tw">🇹🇼 ZH</option>
+                        </select>
+                        <span class="season-pill" data-i18n="season">SAISON #1</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- NAVIGATION PAR ONGLETS -->
+            <nav class="anarchy-nav-bar" aria-label="Navigation des onglets">
+                <button class="anarchy-tab-btn active" data-tab="tab-match" data-i18n-tip="tab_match"
+                    data-tooltip="Match & Draft" aria-label="Match et Draft">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" />
+                    </svg>
+                </button>
+
+                <!-- 🟣 ONGLET SHOTCALL -->
+                <button class="anarchy-tab-btn" data-tab="tab-shotcall" data-i18n-tip="tab_shotcall"
+                    data-tooltip="Shotcall (Paris)" aria-label="Shotcall et Prédictions">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.96.76 1.58V19z"/>
+                    </svg>
+                </button>
+
+                <button class="anarchy-tab-btn" data-tab="tab-maps" data-i18n-tip="tab_maps" data-tooltip="Map Pool"
+                    aria-label="Map Pool et Veto">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                        <line x1="8" y1="2" x2="8" y2="18"></line>
+                        <line x1="16" y1="6" x2="16" y2="22"></line>
+                    </svg>
+                </button>
+
+                <button class="anarchy-tab-btn" data-tab="tab-stats" data-i18n-tip="tab_stats"
+                    data-tooltip="Stats & MVP" aria-label="Statistiques et MVP">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2l2.4 7.4h7.6l-6.1 4.5 2.3 7.1-6.2-4.6-6.2 4.6 2.3-7.1-6.1-4.5h7.6z" />
+                    </svg>
+                </button>
+
+                <button class="anarchy-tab-btn" data-tab="tab-bracket" data-i18n-tip="tab_bracket"
+                    data-tooltip="Bracket" aria-label="Arbre du Tournoi">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2v-4H7V7h2v4h3v6zm5-4h-3v-2h3V7h2v6h-2v4h-2v-4z" />
+                    </svg>
+                </button>
+
+                <button class="anarchy-tab-btn" data-tab="tab-rosters" data-i18n-tip="tab_rosters"
+                    data-tooltip="Rosters" aria-label="Équipes et Rosters">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+                    </svg>
+                </button>
+
+                <button class="anarchy-tab-btn" data-tab="tab-casters" data-i18n-tip="tab_casters"
+                    data-tooltip="Casters" aria-label="Commentateurs">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z" />
+                    </svg>
+                </button>
+            </nav>
+
+            <!-- CORPS DES DONNÉES -->
+            <main class="anarchy-body">
+
+                <!-- 1. MATCH EN COURS & DRAFT -->
+                <section id="tab-match" class="anarchy-view active">
+                    <div class="hud-score-board">
+                        <div class="team-block blue">
+                            <img id="blue-logo" class="team-logo hidden" alt="Logo Bleu" src="">
+                            <span class="team-tag" id="blue-tag">T1</span>
+                            <span class="team-title" id="blue-name" data-i18n="team_blue">BLEU</span>
+                            <span class="team-score" id="blue-score">0</span>
+                        </div>
+                        <div class="vs-divider">VS</div>
+                        <div class="team-block red">
+                            <span class="team-score" id="red-score">0</span>
+                            <span class="team-title" id="red-name" data-i18n="team_red">ROUGE</span>
+                            <span class="team-tag" id="red-tag">T2</span>
+                            <img id="red-logo" class="team-logo hidden" alt="Logo Rouge" src="">
+                        </div>
+                    </div>
+
+                    <div class="map-badge" id="current-map">MANCHE 1</div>
+
+                    <div class="draft-board">
+                        <div class="bans-wrapper">
+                            <div class="bans-team-row blue" id="blue-bans"></div>
+                            <span class="bans-label" data-i18n="bans_label">BANS</span>
+                            <div class="bans-team-row red" id="red-bans"></div>
+                        </div>
+
+                        <div class="picks-wrapper">
+                            <div class="picks-col" id="blue-picks"></div>
+                            <div class="picks-col" id="red-picks"></div>
+                        </div>
+                    </div>
+
+                    <div id="next-match-card" class="next-up-box hidden">
+                        <div class="next-up-header">
+                            <span class="next-tag" data-i18n="next_match">NEXT MATCH</span>
+                            <span class="next-round" id="next-round-info">ROUND 2</span>
+                        </div>
+                        <div class="next-up-teams">
+                            <span id="next-t1">TBD</span>
+                            <span class="next-vs" aria-hidden="true">⚔️</span>
+                            <span id="next-t2">TBD</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 🟣 VUE : SHOTCALL & PREDICTIONS (STYLE VALORANT ESPORTS) -->
+                <section id="tab-shotcall" class="anarchy-view hidden">
+                    <!-- Résumé du Viewer -->
+                    <div class="shotcall-user-summary">
+                        <div class="summary-box">
+                            <span class="summary-val" id="sc-correct-count">-</span>
+                            <span class="summary-lbl">CORRECT</span>
+                        </div>
+                        <div class="summary-divider"></div>
+                        <div class="summary-box">
+                            <span class="summary-val highlight" id="sc-user-score">0 pts</span>
+                            <span class="summary-lbl">SCORE</span>
+                        </div>
+                        <div class="summary-divider"></div>
+                        <div class="summary-box">
+                            <span class="summary-val" id="sc-user-rank">#12</span>
+                            <span class="summary-lbl">RANG</span>
+                        </div>
+                    </div>
+
+                    <!-- En-tête de section et Filtres -->
+                    <div class="shotcall-nav-header">
+                        <span class="section-title">PRÉDICTIONS</span>
+                        <div class="shotcall-filter-pills">
+                            <button class="filter-pill active" data-filter="open" onclick="setShotcallFilter('open')">
+                                Ouverte <span class="pill-count" id="count-open">0</span>
+                            </button>
+                            <button class="filter-pill" data-filter="pending" onclick="setShotcallFilter('pending')">
+                                En attente <span class="pill-count" id="count-pending">0</span>
+                            </button>
+                            <button class="filter-pill" data-filter="resolved" onclick="setShotcallFilter('resolved')">
+                                Réalisée <span class="pill-count" id="count-resolved">0</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Liste des prédictions générée en JavaScript -->
+                    <div id="shotcall-cards-list" class="shotcall-cards-list">
+                        <div class="shotcall-empty-state">
+                            <p>Aucune prédiction pour ce statut.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. MAP POOL / MAP VETO -->
+                <section id="tab-maps" class="anarchy-view hidden">
+                    <div id="maps-container" class="veto-module-container">
+                        <p class="loading-state" data-i18n="loading_maps">Chargement du map pool...</p>
+                    </div>
+                </section>
+
+                <!-- 3. STATS & MVP -->
+                <section id="tab-stats" class="anarchy-view hidden">
+                    <div class="mvp-hero-card">
+                        <div class="mvp-top">
+                            <span class="mvp-crown-badge" data-i18n="mvp_title">⭐ MVP DE LA MANCHE</span>
+                            <span class="mvp-team-tag">RVL</span>
+                        </div>
+                        <div class="mvp-profile">
+                            <div class="mvp-champion-avatar"><span class="avatar-icon">👑</span></div>
+                            <div class="mvp-details">
+                                <h3 class="mvp-player-name" id="mvp-player">colinos10</h3>
+                                <span class="mvp-champion-name" id="mvp-champ">Androxus (Flanc)</span>
+                            </div>
+                        </div>
+                        <div class="mvp-stats-grid">
+                            <div class="mvp-stat-box">
+                                <span class="stat-num" id="mvp-kda">24 / 4 / 11</span>
+                                <span class="stat-lbl">K / D / A</span>
+                            </div>
+                            <div class="mvp-stat-box">
+                                <span class="stat-num" id="mvp-dmg">118.4K</span>
+                                <span class="stat-lbl" data-i18n="stat_dmg">DÉGÂTS</span>
+                            </div>
+                            <div class="mvp-stat-box">
+                                <span class="stat-num" id="mvp-heal">14.2K</span>
+                                <span class="stat-lbl" data-i18n="stat_heal">SOINS</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="team-comparison-box">
+                        <span class="section-title" data-i18n="global_comp">COMPARAISON GLOBALE</span>
+                        <div class="stat-bar-group">
+                            <div class="stat-bar-header">
+                                <span class="val-blue" id="stat-blue-kills">42</span>
+                                <span class="stat-name" data-i18n="stat_kills">ÉLIMINATIONS</span>
+                                <span class="val-red" id="stat-red-kills">29</span>
+                            </div>
+                            <div class="stat-dual-progress">
+                                <div class="prog-blue" style="width: 59%;"></div>
+                                <div class="prog-red" style="width: 41%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="stat-bar-group">
+                            <div class="stat-bar-header">
+                                <span class="val-blue" id="stat-blue-dmg">340K</span>
+                                <span class="stat-name" data-i18n="stat_total_dmg">DÉGÂTS TOTAUX</span>
+                                <span class="val-red" id="stat-red-dmg">290K</span>
+                            </div>
+                            <div class="stat-dual-progress">
+                                <div class="prog-blue" style="width: 54%;"></div>
+                                <div class="prog-red" style="width: 46%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. BRACKET -->
+                <section id="tab-bracket" class="anarchy-view hidden">
+                    <div id="bracket-container" class="bracket-list">
+                        <p class="loading-state" data-i18n="loading_tournament">Chargement du tournoi...</p>
+                    </div>
+                </section>
+
+                <!-- 5. ROSTERS & JOUEURS -->
+                <section id="tab-rosters" class="anarchy-view hidden">
+                    <div id="rosters-container" class="rosters-grid">
+                        <p class="loading-state" data-i18n="loading_teams">Chargement des équipes...</p>
+                    </div>
+                </section>
+
+                <!-- 6. CASTERS / TALENTS -->
+                <section id="tab-casters" class="anarchy-view hidden">
+                    <span class="section-title" data-i18n="casters_title">L'ÉQUIPE DU CAST</span>
+                    <div class="casters-grid" id="casters-container">
+                        <div class="caster-card">
+                            <div class="caster-avatar">🎙️</div>
+                            <div class="caster-info">
+                                <span class="caster-role" data-i18n="role_caster">COMMENTATEUR</span>
+                                <h4 class="caster-name">Caster_One</h4>
+                                <div class="caster-socials"><span class="social-tag">twitch.tv/caster_one</span></div>
+                            </div>
+                        </div>
+                        <div class="caster-card">
+                            <div class="caster-avatar">🎙️</div>
+                            <div class="caster-info">
+                                <span class="caster-role" data-i18n="role_analyst">ANALYSTE / CO-CAST</span>
+                                <h4 class="caster-name">Pro_Player99</h4>
+                                <div class="caster-socials"><span class="social-tag">@Pro_Player99</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+
+            <!-- FOOTER -->
+            <footer class="anarchy-footer">
+                <div class="sync-status">
+                    <span class="sync-pulse"></span>
+                    <span data-i18n="sync_live">DONNÉES EN DIRECT DU TOURNOI</span>
+                </div>
+                <a href="https://challonge.com/fr/anarchy_cup_1" target="_blank" rel="noopener noreferrer"
+                    class="anarchy-cta-btn" data-i18n="view_bracket">
+                    VOIR L'ARBRE COMPLET
+                </a>
+            </footer>
+
+        </div>
+
+        <!-- DOCK FLOTTANT -->
+        <aside class="anarchy-dock">
+            <button id="dock-toggle" class="dock-action-btn collapse" title="Rétracter / Déplier"
+                aria-label="Rétracter / Déplier le panneau">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                    <path d="M15 19l-7-7 7-7" />
+                </svg>
+            </button>
+            <button id="dock-btn-match" class="dock-action-btn active" title="Match & Draft"
+                aria-label="Afficher Match et Draft">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                        d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z" />
+                </svg>
+            </button>
+            <button id="dock-btn-shotcall" class="dock-action-btn" title="Shotcall (Paris)"
+                aria-label="Afficher Shotcall">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.96.76 1.58V19z"/>
+                </svg>
+            </button>
+            <button id="dock-btn-roster" class="dock-action-btn" title="Rosters & Équipes"
+                aria-label="Afficher les Rosters">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                        d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+                </svg>
+            </button>
+        </aside>
+
+    </div>
+
+    <!-- TWITCH EXTENSION HELPER & SCRIPT -->
+    <script src="https://extension-files.twitch.tv/helper/v1/twitch-ext.min.js"></script>
+    <script src="viewer.js"></script>
+</body>
+
+</html>
