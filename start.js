@@ -6,6 +6,8 @@
 // Ici on : 1) compile le TypeScript, 2) met la base à jour, 3) démarre le bot.
 // Sur ton PC, continue d'utiliser « npm run dev ».
 // =====================================================================
+// Sur ecloudserv, les variables du panel sont écrites dans le fichier .env : on le lit d'abord
+import 'dotenv/config';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
