@@ -10,7 +10,8 @@ import { requireAdminForWrites } from '../middleware/auth.js';
 import { apiLimiter, voteLimiter, streamLimiter } from '../middleware/rate-limit.js';
 
 const app = express();
-const PORT = process.env.OVERLAY_PORT ? parseInt(process.env.OVERLAY_PORT, 10) : 3000;
+// Sur ecloudserv, la plateforme impose le port via la variable PORT
+const PORT = parseInt(process.env.PORT || process.env.OVERLAY_PORT || '3000', 10);
 
 // ==========================================
 // 🌐 MIDDLEWARES
