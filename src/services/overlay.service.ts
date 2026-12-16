@@ -6,6 +6,7 @@ import { draftRouter, setDraftTeamDataProvider } from './draft.service.js';
 import { teamsRouter, teamsService } from './teams.service.js';
 import { matchRouter } from './match.service.js';
 import { predictionRouter } from './prediction.service.js';
+import { leagueRouter } from './league-api.service.js';
 import { requireAdminForWrites } from '../middleware/auth.js';
 import { apiLimiter, voteLimiter, streamLimiter } from '../middleware/rate-limit.js';
 
@@ -70,6 +71,7 @@ app.use(draftRouter);
 app.use(teamsRouter);
 app.use(matchRouter);
 app.use(predictionRouter);
+app.use(leagueRouter);
 
 // ==========================================
 // 🚀 DÉMARRAGE DU SERVEUR

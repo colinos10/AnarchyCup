@@ -16,6 +16,10 @@ import * as sendRules from './commands/send-rules.js';
 import * as statsSetup from './commands/stats-setup.js';
 import * as teamManagement from './commands/team-management.js';
 import * as veto from './commands/veto.js';
+import * as ligue from './commands/ligue.js';
+import * as resultat from './commands/resultat.js';
+import * as classement from './commands/classement.js';
+import * as calendrier from './commands/calendrier.js';
 
 // Import des Événements & Services
 import { onReady } from './events/ready.js';
@@ -57,7 +61,11 @@ const commandList = [
   sendRules,
   statsSetup,
   teamManagement,
-  veto
+  veto,
+  ligue,
+  resultat,
+  classement,
+  calendrier
 ];
 
 const commandsMap = new Map<string, any>();

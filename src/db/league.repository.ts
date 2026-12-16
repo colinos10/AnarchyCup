@@ -40,7 +40,9 @@ export interface DbPlayerProfile {
 }
 
 /** Erreur « métier » dont le message peut être montré tel quel à l'utilisateur. */
-export class LeagueError extends Error {}
+export class LeagueError extends Error {
+  name = 'LeagueError';
+}
 
 // ------------------------------------------
 // Saison en cours

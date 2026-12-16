@@ -5,6 +5,7 @@ import {
   handleAdminModal 
 } from '../commands/admin-panel.js';
 import { handleTeamButtons, handleTeamUserSelect } from '../commands/team-management.js';
+import { handleLeagueButtons, handleLeagueModal } from '../commands/resultat.js';
 
 export async function onInteraction(interaction: Interaction, commandsMap: Map<string, any>) {
   try {
@@ -34,6 +35,8 @@ export async function onInteraction(interaction: Interaction, commandsMap: Map<s
         await handleAdminButtons(interaction);
       } else if (interaction.customId.startsWith('team_')) {
         await handleTeamButtons(interaction);
+      } else if (interaction.customId.startsWith('league_')) {
+        await handleLeagueButtons(interaction);
       }
       // Note: les boutons commençant par 'veto_' sont déjà gérés par leur propre Collector
       return;
@@ -57,6 +60,10 @@ export async function onInteraction(interaction: Interaction, commandsMap: Map<s
 
     // 6. Modals (Formulaires de score ou admin)
     if (interaction.isModalSubmit()) {
+      if (interaction.customId.startsWith('league_')) {
+        await handleLeagueModal(interaction);
+        return;
+      }
       if (
         interaction.customId.startsWith('modal_score_submit') || 
         interaction.customId.startsWith('admin_')
