@@ -14,5 +14,4 @@ export interface TeamData {
   categoryId: string;
   textChannelId: string;
   voiceChannelId: string;
-  challongeParticipantId?: number;
 }

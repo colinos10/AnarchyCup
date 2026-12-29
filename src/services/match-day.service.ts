@@ -16,6 +16,7 @@ import {
 import { MAP_IMAGES, MAP_TRANSLATIONS_FR } from './mapban.service.js';
 import { teamsService } from './teams.service.js';
 import { LoggerService } from './logger.js';
+import { matchOverlayService } from './match.service.js';
 
 // ==========================================
 // 🎮 Jour de match sur Discord
@@ -46,6 +47,23 @@ export function startMatchDay(c: Client): void {
 }
 
 const ts = (d: Date | string, style: 'F' | 'R' | 't' = 'F') => `<t:${Math.floor(new Date(d).getTime() / 1000)}:${style}>`;
+/** Partie personnalisée : nom et mot de passe stables pour le match (le fil est privé). */
+function lobby(match: LeagueMatch, secret: string) {
+  const code = parseInt(crypto.createHmac('sha256', secret).update('lobby').digest('hex').slice(0, 8), 16) % 10000;
+  return { name: `AC ${match.teamA!.tag} vs ${match.teamB!.tag}`, password: `ac${String(code).padStart(4, '0')}` };
+}
+
+/** Bandeau du match (overlay /match) : équipes et score de la série. */
+function syncOverlay(match: LeagueMatch, winsA: number, winsB: number) {
+  matchOverlayService.setMatch({
+    matchId: match.shortId,
+    round: match.divisionTier ? `D${match.divisionTier} · J${match.round}` : match.round,
+    tournamentName: 'Anarchy Cup',
+    team1: { name: `[${match.teamA!.tag}] ${match.teamA!.name}`, score: winsA },
+    team2: { name: `[${match.teamB!.tag}] ${match.teamB!.name}`, score: winsB }
+  });
+}
+
 const mapLabel = (map: string) => (MAP_TRANSLATIONS_FR[map] ? `${MAP_TRANSLATIONS_FR[map]} (${map})` : map);
 
 function roster(tag: string) {
@@ -139,9 +157,9 @@ export async function createMatchThread(matchId: string): Promise<ThreadChannel 
     thread = await channel.threads.create({ name, autoArchiveDuration: 1440, reason: `Match ${match.shortId}` });
   }
 
-  const saved = await requireDb().query(
+  const saved = await requireDb().query<{ pov_secret: string }>(
     `update public.matches set discord_thread_id = $2, pov_secret = coalesce(pov_secret, $3)
-     where id = $1 and discord_thread_id is null returning id`,
+     where id = $1 and discord_thread_id is null returning pov_secret`,
     [match.id, thread.id, crypto.randomBytes(24).toString('hex')]
   );
   if (!saved.rowCount) {
@@ -153,6 +171,7 @@ export async function createMatchThread(matchId: string): Promise<ThreadChannel 
   for (const p of members) await thread.members.add(p.discordId!).catch(() => null);
 
   const toWin = Math.floor(match.bestOf / 2) + 1;
+  const room = lobby(match, saved.rows[0].pov_secret);
   const embed = new EmbedBuilder()
     .setColor(TOURNAMENT_CONFIG.COLORS.PRIMARY)
     .setTitle(`[${match.teamA.tag}] ${match.teamA.name}  vs  [${match.teamB.tag}] ${match.teamB.name}`)
@@ -161,6 +180,7 @@ export async function createMatchThread(matchId: string): Promise<ThreadChannel 
       (match.divisionTier ? ` · Division ${match.divisionTier}, journée ${match.round}` : '')
     )
     .addFields(
+      { name: 'Partie personnalisée', value: `Nom : \`${room.name}\` · mot de passe : \`${room.password}\`\nLe capitaine de **[${match.teamA.tag}]** crée la partie.` },
       { name: '1. Check-in', value: `Les capitaines cliquent sur **Je suis là** entre ${CHECKIN_OPEN_MIN} et ${CHECKIN_CLOSE_MIN} min avant le match. Le message arrive ici.` },
       { name: '2. Tirage', value: 'Avant chaque manche, un capitaine lance `/tirage` dans ce fil : carte, 2 champions bannis par le bot, équipe qui bannit en premier.' },
       { name: '3. Résultat de chaque manche', value: 'Sous le tirage, cliquez sur l\'équipe gagnante et indiquez les points de capture du perdant.' },
@@ -377,6 +397,7 @@ export async function runDraw(interaction: ChatInputCommandInteraction): Promise
     if (match.status === 'scheduled' || match.status === 'checkin') {
       await requireDb().query(`update public.matches set status = 'live' where id = $1 and status in ('scheduled', 'checkin')`, [match.id]);
     }
+    syncOverlay(match, state.winsA, state.winsB);
     await interaction.editReply({ embeds: [gameEmbed(match, game)], components: [gameRow(match, game.id)] });
   } catch (err) {
     await interaction.editReply({ content: errorMessage(err), embeds: [], components: [] });
@@ -442,6 +463,7 @@ async function handleGameModal(interaction: ModalSubmitInteraction, gameId: stri
     const raw = interaction.fields.getTextInputValue('points').trim();
     const { match, game, before, after } = await recordGame(gameId, side, /^\d$/.test(raw) ? Number(raw) : -1, interaction.user.id);
     const embed = gameEmbed(match, game, interaction.user.toString());
+    syncOverlay(match, after.winsA, after.winsB);
     if (interaction.isFromMessage()) await interaction.update({ embeds: [embed], components: [gameRow(match, gameId)] });
     else await interaction.reply({ embeds: [embed] });
 

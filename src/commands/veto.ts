@@ -17,7 +17,7 @@ import {
   VetoHistoryItem, 
   VetoMapPoolItem 
 } from '../services/mapban.service.js';
-import { challongeAPI, TOURNAMENT_SLUG } from '../services/challonge.js';
+import { teamsService } from '../services/teams.service.js';
 
 // 🗺️ Pool complet des 14 maps Paladins (Siège)
 export const MAP_POOL = Object.keys(MAP_IMAGES);
@@ -55,14 +55,6 @@ const IGNORED_ROLE_KEYWORDS = [
   'bronze', 'silver', 'argent', 'gold', 'or', 'platine', 'platinum', 
   'diamant', 'diamond', 'master', 'maitre', 'maître', 'grandmaster', 'gm', 'unranked'
 ];
-
-interface ChallongeParticipantItem {
-  participant: {
-    id: number;
-    name: string;
-    display_name?: string;
-  };
-}
 
 // Dictionnaire de traductions pour Discord
 const I18N = {
@@ -138,19 +130,6 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     return mapName;
   };
 
-  // 3. Récupération des équipes Challonge
-  let challongeTeams: string[] = [];
-  try {
-    const res = await challongeAPI.get<ChallongeParticipantItem[]>(
-      `/tournaments/${TOURNAMENT_SLUG}/participants.json`
-    );
-    challongeTeams = res.data
-      .map(item => (item.participant.name || item.participant.display_name || '').trim())
-      .filter(name => name.length > 0);
-  } catch (err) {
-    console.error('Erreur récupération participants Challonge :', err);
-  }
-
   // 4. Détection du nom d'équipe
   const findTeamName = async (userId: string, defaultName: string): Promise<string> => {
     if (!interaction.guild) return defaultName;
@@ -158,16 +137,8 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     try {
       const member = await interaction.guild.members.fetch(userId);
 
-      if (challongeTeams.length > 0) {
-        const challongeRole = member.roles.cache.find(r => 
-          challongeTeams.some(t => {
-            const cleanRole = r.name.replace(/^[^\w\s]+/, '').trim().toLowerCase();
-            const cleanChallonge = t.replace(/^[^\w\s]+/, '').trim().toLowerCase();
-            return cleanRole === cleanChallonge || cleanRole.includes(cleanChallonge) || cleanChallonge.includes(cleanRole);
-          })
-        );
-        if (challongeRole) return challongeRole.name;
-      }
+      const leagueTeam = teamsService.getAllTeams().find((t) => t.players.some((p) => p.discordId === userId));
+      if (leagueTeam) return `[${leagueTeam.tag}] ${leagueTeam.name}`;
 
       const teamPrefixRole = member.roles.cache.find(r => 
         r.name.toLowerCase().startsWith('team ')

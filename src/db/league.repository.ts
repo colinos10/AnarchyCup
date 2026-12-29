@@ -27,7 +27,6 @@ export interface DbTeam {
   name: string;
   tag: string;
   logoUrl?: string;
-  challongeParticipantId?: string;
   players: DbPlayerInfo[];
 }
 
@@ -70,9 +69,9 @@ export async function loadActiveTeams(): Promise<DbTeam[]> {
 
   const teams = await db.query<{
     id: string; name: string; tag: string; logo_url: string | null;
-    challonge_participant_id: string | null; captain_id: string | null;
+    captain_id: string | null;
   }>(
-    `select id, name, tag, logo_url, challonge_participant_id, captain_id
+    `select id, name, tag, logo_url, captain_id
      from public.teams where disbanded_at is null order by created_at`
   );
 
@@ -93,7 +92,6 @@ export async function loadActiveTeams(): Promise<DbTeam[]> {
     name: t.name,
     tag: t.tag,
     logoUrl: t.logo_url || undefined,
-    challongeParticipantId: t.challonge_participant_id || undefined,
     players: roster.rows
       .filter((r) => r.team_id === t.id)
       .map((r) => ({
@@ -164,7 +162,7 @@ function translateDbError(err: any, players: DbPlayerInfo[]): Error {
 }
 
 export async function saveTeam(team: {
-  name: string; tag: string; logoUrl?: string; challongeParticipantId?: string | number; players: DbPlayerInfo[];
+  name: string; tag: string; logoUrl?: string; players: DbPlayerInfo[];
 }): Promise<DbTeam> {
   const tag = team.tag.trim().toUpperCase();
   const players = team.players.filter((p) => p && p.name && p.name.trim());
@@ -184,16 +182,15 @@ export async function saveTeam(team: {
         teamId = found.rows[0].id;
         await client.query(
           `update public.teams
-           set name = $2, logo_url = coalesce($3, logo_url),
-               challonge_participant_id = coalesce($4, challonge_participant_id)
+           set name = $2, logo_url = coalesce($3, logo_url)
            where id = $1`,
-          [teamId, team.name.trim(), team.logoUrl || null, team.challongeParticipantId != null ? String(team.challongeParticipantId) : null]
+          [teamId, team.name.trim(), team.logoUrl || null]
         );
       } else {
         const inserted = await client.query<{ id: string }>(
-          `insert into public.teams (name, tag, logo_url, challonge_participant_id)
-           values ($1, $2, $3, $4) returning id`,
-          [team.name.trim(), tag, team.logoUrl || null, team.challongeParticipantId != null ? String(team.challongeParticipantId) : null]
+          `insert into public.teams (name, tag, logo_url)
+           values ($1, $2, $3) returning id`,
+          [team.name.trim(), tag, team.logoUrl || null]
         );
         teamId = inserted.rows[0].id;
       }
@@ -253,8 +250,8 @@ export async function saveTeam(team: {
       const captain = wanted.find((w) => w.isCaptain) || wanted[0];
       await client.query(`update public.teams set captain_id = $2 where id = $1`, [teamId, captain?.profileId || null]);
 
-      const saved = await client.query<{ name: string; tag: string; logo_url: string | null; challonge_participant_id: string | null }>(
-        `select name, tag, logo_url, challonge_participant_id from public.teams where id = $1`,
+      const saved = await client.query<{ name: string; tag: string; logo_url: string | null }>(
+        `select name, tag, logo_url from public.teams where id = $1`,
         [teamId]
       );
 
@@ -263,7 +260,6 @@ export async function saveTeam(team: {
         name: saved.rows[0].name,
         tag: saved.rows[0].tag,
         logoUrl: saved.rows[0].logo_url || undefined,
-        challongeParticipantId: saved.rows[0].challonge_participant_id || undefined,
         players: players.map((p, i) => ({
           name: p.name.trim(),
           discordId: p.discordId,

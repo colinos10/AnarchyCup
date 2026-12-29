@@ -6,7 +6,6 @@ import {
   CategoryChannel,
   ChannelType
 } from 'discord.js';
-import { challongeAPI, TOURNAMENT_SLUG } from '../services/challonge.js';
 import { updateServerStats } from '../services/stats.service.js';
 import { LoggerService } from '../services/logger.js';
 import { teamsService } from '../services/teams.service.js';
@@ -16,7 +15,7 @@ const CAPTAIN_ROLE_ID = '1547995487276367974';
 
 export const data = new SlashCommandBuilder()
   .setName('delete-team')
-  .setDescription('🗑️ Supprime une équipe (catégorie, salons, rôle et Challonge)')
+  .setDescription('🗑️ Supprime une équipe (catégorie, salons, rôle et inscription à la ligue)')
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
   .addStringOption(option =>
     option
@@ -71,32 +70,6 @@ export async function execute(interaction: ChatInputCommandInteraction) {
   const normalizedName = cleanTeamName.toLowerCase();
 
   try {
-    // 1. Suppression sur Challonge
-    let challongeDeleted = false;
-    try {
-      const res = await challongeAPI.get(`/tournaments/${TOURNAMENT_SLUG}/participants.json`);
-      const participants = res.data || [];
-
-      const participantObj = participants.find((item: any) => {
-        const p = item.participant || item;
-        const pName = (p.name || '').toLowerCase();
-        return (
-          pName.includes(normalizedName) ||
-          pName === teamNameRaw.toLowerCase() ||
-          pName.endsWith(`] ${normalizedName}`)
-        );
-      });
-
-      if (participantObj) {
-        const participantId = participantObj.participant?.id || participantObj.id;
-        await challongeAPI.delete(`/tournaments/${TOURNAMENT_SLUG}/participants/${participantId}.json`);
-        challongeDeleted = true;
-        LoggerService.info(`Équipe "${teamNameRaw}" supprimée de Challonge (ID: ${participantId})`, 'CHALLONGE');
-      }
-    } catch (err: any) {
-      LoggerService.error('Erreur Challonge lors de la suppression', err.response?.data || err.message, 'CHALLONGE');
-    }
-
     // 2. Nettoyage des membres du rôle (Surnom + Rôle Capitaine)
     const membersWithRole = Array.from(role.members.values());
     for (const member of membersWithRole) {
@@ -185,7 +158,6 @@ export async function execute(interaction: ChatInputCommandInteraction) {
       [
         { name: '🎭 Équipe', value: `\`${teamNameRaw}\``, inline: true },
         { name: '📁 Salons supprimés', value: `${channelsDeletedCount}`, inline: true },
-        { name: '🏆 Challonge', value: challongeDeleted ? '✅ Retiré' : '⚠️ Non trouvé', inline: true },
         { name: '🗄️ Ligue', value: leagueRemoved ? '✅ Équipe dissoute' : '⚠️ Non trouvée', inline: true }
       ]
     );
@@ -195,8 +167,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
       content: [
         `✅ **Équipe supprimée avec succès !**`,
         `🎭 **Équipe :** \`${teamNameRaw}\``,
-        `📁 **Salons supprimés :** ${channelsDeletedCount}`,
-        `🏆 **Challonge :** ${challongeDeleted ? 'Retiré du tournoi' : '⚠️ Non trouvé sur Challonge'}`
+        `📁 **Salons supprimés :** ${channelsDeletedCount}`
       ].join('\n')
     });
 

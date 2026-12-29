@@ -10,7 +10,6 @@ import {
   Role,
   CategoryChannel
 } from 'discord.js';
-import { challongeAPI, TOURNAMENT_SLUG } from '../services/challonge.js';
 import { updateServerStats } from '../services/stats.service.js';
 import { LoggerService } from '../services/logger.js';
 import { TOURNAMENT_CONFIG } from '../config/constants.js';
@@ -37,11 +36,6 @@ export const data = new SlashCommandBuilder()
       .setMaxLength(6)
       .setRequired(true)
   )
-  .addStringOption(opt => 
-    opt.setName('challonge_user')
-      .setDescription('Ton pseudo ou email de compte Challonge (pour gérer l\'équipe sur le site)')
-      .setRequired(false)
-  )
   .addAttachmentOption(opt => 
     opt.setName('logo_fichier')
       .setDescription('Importer un fichier image pour le logo')
@@ -65,7 +59,6 @@ export async function execute(interaction: ChatInputCommandInteraction) {
   const member = await guild.members.fetch(interaction.user.id);
   const nom = interaction.options.getString('nom', true).trim();
   const tag = interaction.options.getString('tag', true).toUpperCase().trim();
-  const challongeUserInput = interaction.options.getString('challonge_user')?.trim();
 
   // 0. Validation du tag : lettres et chiffres uniquement (il sert aussi de nom de fichier et d'ID)
   if (!/^[A-Z0-9]{2,6}$/.test(tag)) {
@@ -126,32 +119,8 @@ export async function execute(interaction: ChatInputCommandInteraction) {
   // Variables pour le rollback en cas d'erreur
   let createdRole: Role | null = null;
   let createdCategory: CategoryChannel | null = null;
-  let challongeId = '';
 
   try {
-    // 3. Inscription Challonge avec rattachement de compte
-    try {
-      const participantPayload: any = {
-        name: fullTeamName
-      };
-
-      if (challongeUserInput) {
-        if (challongeUserInput.includes('@')) {
-          participantPayload.email = challongeUserInput;
-        } else {
-          participantPayload.challonge_username = challongeUserInput;
-        }
-      }
-
-      const res = await challongeAPI.post(`/tournaments/${TOURNAMENT_SLUG}/participants.json`, {
-        participant: participantPayload
-      });
-      challongeId = `${res.data.participant.id}`;
-      LoggerService.info(`Équipe "${fullTeamName}" inscrite sur Challonge (ID: ${challongeId}${challongeUserInput ? `, Gestionnaire: ${challongeUserInput}` : ''})`, 'CHALLONGE');
-    } catch (e: any) {
-      LoggerService.error('Erreur inscription Challonge', e.response?.data || e.message, 'CHALLONGE');
-    }
-
     // 4. Création du rôle spécifique de l'équipe
     createdRole = await guild.roles.create({
       name: `Team ${nom}`,
@@ -244,14 +213,12 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         { name: '👥 Roster Actuel', value: rosterList, inline: true },
         { 
           name: 'ℹ️ Informations', 
-          value: `🆔 **Challonge :** ${challongeId ? `\`${challongeId}\`` : '❌ *Non lié*'}\n` +
-                 `🌐 **Compte Challonge :** ${challongeUserInput ? `\`${challongeUserInput}\`` : '*Non renseigné*'}\n` +
-                 `📊 **Statut :** ⚠️ *Incomplète (1/5)*\n` +
+          value: `📊 **Statut :** ⚠️ *Incomplète (1/5)*\n` +
                  `🏷️ **Rôle :** ${createdRole}`,
           inline: true 
         }
       )
-      .setFooter({ text: 'Tournoi Paladins • Gère ton équipe via les boutons ci-dessous ou directement sur Challonge' })
+      .setFooter({ text: 'Anarchy Cup • Gère ton équipe avec le bouton ci-dessous ou sur le site, page « Mon équipe »' })
       .setTimestamp();
 
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -259,12 +226,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         .setCustomId(`team_edit_${tag}`)
         .setLabel('Modifier les Joueurs')
         .setEmoji('✏️')
-        .setStyle(ButtonStyle.Primary),
-      new ButtonBuilder()
-        .setCustomId(`team_sync_${tag}`)
-        .setLabel('Relier Challonge')
-        .setEmoji('🔄')
-        .setStyle(ButtonStyle.Secondary)
+        .setStyle(ButtonStyle.Primary)
     );
 
     await textChannel.send({ embeds: [embed], components: [row] });
@@ -277,7 +239,6 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         name: nom,
         tag: tag,
         logo: localLogoPath,
-        challongeParticipantId: challongeId || undefined,
         players: [
           {
             name: captainName,
@@ -306,8 +267,6 @@ export async function execute(interaction: ChatInputCommandInteraction) {
       [
         { name: '👑 Capitaine', value: `<@${interaction.user.id}>`, inline: true },
         { name: '🏷️ Tag', value: `\`${tag}\``, inline: true },
-        { name: '🆔 Challonge ID', value: challongeId ? `\`${challongeId}\`` : '*Non synchronisé*', inline: true },
-        { name: '🌐 Compte Challonge', value: challongeUserInput ? `\`${challongeUserInput}\`` : '*Aucun*', inline: true },
         { name: '📁 Salons créés', value: `${textChannel} • ${voiceChannel}`, inline: false }
       ]
     );
@@ -318,7 +277,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
       `✅ Équipe **${fullTeamName}** créée avec succès !\n` +
       `📁 Catégorie : **🛡️ TEAM ${nom.toUpperCase()}**\n` +
       `Salons : ${textChannel} & ${voiceChannel}\n` +
-      (challongeUserInput ? `🌐 Compte Challonge associé : **${challongeUserInput}**` : `💡 *Astuce : Tu peux inviter tes joueurs via Discord avec le bouton dans ton salon d'équipe.*`)
+      `💡 *Astuce : invite tes joueurs avec le bouton dans ton salon d'équipe, ou sur le site, page « Mon équipe ».*`
     );
 
   } catch (error) {

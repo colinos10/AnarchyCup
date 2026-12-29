@@ -4,17 +4,8 @@ import {
   AutocompleteInteraction,
   EmbedBuilder 
 } from 'discord.js';
-import { challongeAPI, TOURNAMENT_SLUG } from '../services/challonge.js';
 import { playerService } from '../services/player.service.js';
 import { teamsService } from '../services/teams.service.js';
-
-interface ChallongeParticipantItem {
-  participant: {
-    id: number;
-    name: string;
-    display_name?: string;
-  };
-}
 
 export const data = new SlashCommandBuilder()
   .setName('roster')
@@ -33,34 +24,14 @@ const PLATFORM_ICONS: Record<string, string> = {
   'Nintendo Switch': '🔴'
 };
 
-// 1. Autocomplétion : Récupération dynamique depuis Challonge
+// 1. Autocomplétion : équipes de la ligue
 export async function autocomplete(interaction: AutocompleteInteraction) {
   const focusedValue = interaction.options.getFocused().toLowerCase();
-
-  try {
-    const response = await challongeAPI.get<ChallongeParticipantItem[]>(
-      `/tournaments/${TOURNAMENT_SLUG}/participants.json`
-    );
-
-    const participants = response.data.map(item => item.participant);
-
-    const filtered = participants
-      .filter(p => (p.name || p.display_name || '').toLowerCase().includes(focusedValue))
-      .slice(0, 25);
-
-    await interaction.respond(
-      filtered.map(p => {
-        const teamName = (p.name || p.display_name || 'Équipe sans nom').trim();
-        return {
-          name: `🛡️ ${teamName.slice(0, 95)}`,
-          value: teamName.slice(0, 100)
-        };
-      })
-    );
-  } catch (error) {
-    console.error('Erreur autocomplétion roster:', error);
-    await interaction.respond([]);
-  }
+  const choices = teamsService.getAllTeams()
+    .filter((t) => `${t.tag} ${t.name}`.toLowerCase().includes(focusedValue))
+    .slice(0, 25)
+    .map((t) => ({ name: `🛡️ [${t.tag}] ${t.name}`.slice(0, 100), value: `[${t.tag}] ${t.name}`.slice(0, 100) }));
+  await interaction.respond(choices).catch(() => null);
 }
 
 // 2. Exécution de la commande
@@ -140,7 +111,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
   }
 
   // ⚠️ Fallback : Si aucun rôle Discord n'a encore été créé/rempli, on regarde les données enregistrées dans teamsService
-  const savedTeam = teamsService.findTeam(searchClean) || teamsService.findTeam(teamInput);
+  const savedTeam = (searchTag && teamsService.findTeam(searchTag)) || teamsService.findTeam(searchClean) || teamsService.findTeam(teamInput);
 
   if (savedTeam && savedTeam.players && savedTeam.players.length > 0) {
     const playersList = savedTeam.players.map((p, idx) => {
@@ -153,9 +124,9 @@ export async function execute(interaction: ChatInputCommandInteraction) {
 
     const embed = new EmbedBuilder()
       .setColor(0x00d2ff)
-      .setTitle(`🛡️ Équipe Challonge : [${savedTeam.tag}] ${savedTeam.name}`)
+      .setTitle(`🛡️ Équipe : [${savedTeam.tag}] ${savedTeam.name}`)
       .setDescription(playersList)
-      .setFooter({ text: 'Données issues du tournoi Challonge' })
+      .setFooter({ text: 'Anarchy Cup' })
       .setTimestamp();
 
     await interaction.editReply({ embeds: [embed] });
@@ -164,6 +135,6 @@ export async function execute(interaction: ChatInputCommandInteraction) {
 
   // Aucun rôle Discord et aucune équipe trouvée
   await interaction.editReply({
-    content: `❌ L'équipe **${teamInput}** est inscrite sur Challonge mais aucun rôle Discord ni joueur n'a encore été assigné sur le serveur.`
+    content: `❌ Aucune équipe **${teamInput}** trouvée dans la ligue.`
   });
 }

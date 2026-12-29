@@ -2,7 +2,6 @@ import { Router } from 'express';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
-import { challongeAPI, TOURNAMENT_SLUG } from './challonge.js';
 import { readJsonSafe, writeJsonAtomic } from '../utils/json-store.js';
 import { pool } from '../db/index.js';
 import {
@@ -24,7 +23,6 @@ export interface RosterTeam {
   tag: string;
   logo?: string;
   logoUrl?: string;
-  challongeParticipantId?: string | number;
   dbId?: string;               // identifiant dans PostgreSQL
   players: PlayerInfo[];
 }
@@ -54,7 +52,6 @@ function fromDb(team: DbTeam): RosterTeam {
     tag: team.tag,
     logo: team.logoUrl,
     logoUrl: team.logoUrl,
-    challongeParticipantId: team.challongeParticipantId,
     dbId: team.dbId,
     players: team.players.map((p) => ({ ...p }))
   };
@@ -114,8 +111,7 @@ class TeamsService {
       name: team.name,
       tag: team.tag,
       logoUrl: team.logoUrl || team.logo,
-      challongeParticipantId: team.challongeParticipantId,
-      players: (team.players || []).map((p) => ({
+        players: (team.players || []).map((p) => ({
         name: p.name,
         discordId: p.discordId,
         role: normalizeRole(p.role),
@@ -157,84 +153,6 @@ class TeamsService {
     }
   }
 
-  // Synchronisation avec Challonge
-  public async syncWithChallonge(): Promise<RosterTeam[]> {
-    try {
-      const res = await challongeAPI.get(`/tournaments/${TOURNAMENT_SLUG}/participants.json`);
-      if (!Array.isArray(res.data)) return this.getAllTeams();
-
-      for (const item of res.data) {
-        // Gère les deux formats Challonge (avec ou sans wrapping participant)
-        const p = item.participant || item;
-        if (!p) continue;
-
-        const rawName = (p.name || p.display_name || '').trim();
-        if (!rawName) continue;
-
-        // Extraction tag [TAG] ou (TAG)
-        const tagMatch = rawName.match(/^\[(.*?)\]\s*(.*)$/) || rawName.match(/^\((.*?)\)\s*(.*)$/);
-        const tag = tagMatch ? tagMatch[1].trim().toUpperCase() : rawName.substring(0, 4).toUpperCase();
-        const teamName = tagMatch ? tagMatch[2].trim() : rawName;
-        const id = teamKey(tag) || `team${p.id}`;
-
-        const existing = this.teams.get(id) || Array.from(this.teams.values()).find(t => String(t.challongeParticipantId) === String(p.id));
-
-        let players: PlayerInfo[] = existing?.players && existing.players.length > 0 ? [...existing.players] : [];
-        let logo: string | undefined = existing?.logo || existing?.logoUrl || p.icon_url || p.attached_participatable_portrait_url;
-
-        // Extraction depuis le champ misc de Challonge
-        if (p.misc && typeof p.misc === 'string') {
-          const lines = p.misc.split(/[\r\n,;/|]+/).map((s: string) => s.trim()).filter((s: string) => s.length > 0);
-          const extractedPlayers: string[] = [];
-
-          for (const line of lines) {
-            if (isImageUrl(line)) {
-              if (!logo) logo = line;
-            } else {
-              const cleanPlayerName = line.replace(/^\[.*?\]\s*/, '').trim();
-              if (cleanPlayerName.length > 0) {
-                extractedPlayers.push(cleanPlayerName);
-              }
-            }
-          }
-
-          if (players.length === 0 && extractedPlayers.length > 0) {
-            players = extractedPlayers.map((name: string, idx: number) => ({
-              name,
-              role: idx === 0 ? 'FRONTLINE' : idx === 1 ? 'FRONTLINE' : idx === 2 ? 'DAMAGE' : idx === 3 ? 'FLANK' : 'SUPPORT',
-              isCaptain: idx === 0
-            }));
-          }
-        }
-
-        players = players.map(player => ({
-          ...player,
-          name: player.name.replace(/^\[.*?\]\s*/, '').trim()
-        }));
-
-        const teamObj: RosterTeam = {
-          id: existing?.id || id,
-          name: existing?.name || teamName,
-          tag: existing?.tag || tag,
-          logo: logo || undefined,
-          logoUrl: logo || undefined,
-          challongeParticipantId: p.id,
-          players
-        };
-
-        try {
-          await this.setTeam(teamObj);
-        } catch (err: any) {
-          console.warn(`[TeamsService] Synchro Challonge de [${teamObj.tag}] ignorée : ${err.message}`);
-        }
-      }
-    } catch (err: any) {
-      console.error('[TeamsService] Erreur de synchronisation avec Challonge :', err?.response?.data || err?.message || err);
-    }
-
-    return this.getAllTeams();
-  }
-
   public getAllTeams(): RosterTeam[] {
     return Array.from(this.teams.values());
   }
@@ -252,7 +170,7 @@ class TeamsService {
     return (
       this.teams.get(teamKey(q)) ||
       Array.from(this.teams.values()).find(
-        (t) => t.tag.toLowerCase() === q || t.name.toLowerCase() === q || String(t.challongeParticipantId) === q
+        (t) => t.tag.toLowerCase() === q || t.name.toLowerCase() === q
       )
     );
   }
@@ -310,22 +228,10 @@ teamsRouter.use(express.json());
 
 // Helper pour retourner la liste des équipes
 const handleGetTeams = async (_req: any, res: any) => {
-  let teams = teamsService.getAllTeams();
-  if (teams.length === 0) {
-    teams = await teamsService.syncWithChallonge();
-  }
-  res.json(teams);
+  res.json(teamsService.getAllTeams());
 };
 
-// Double route pour satisfaire tous les appels : /api/teams ET /api/challonge/teams
 teamsRouter.get('/api/teams', handleGetTeams);
-teamsRouter.get('/api/challonge/teams', handleGetTeams);
-
-// API: Forcer la synchronisation avec Challonge
-teamsRouter.post(['/api/teams/sync-challonge', '/api/challonge/sync'], async (_req, res) => {
-  const teams = await teamsService.syncWithChallonge();
-  res.json({ success: true, count: teams.length, teams });
-});
 
 // API: Détails d'une équipe
 teamsRouter.get('/api/teams/:id', (req, res) => {
@@ -603,8 +509,7 @@ teamsRouter.get('/rosters', (_req, res) => {
       return teams.find(t => 
         (t.id && t.id.toLowerCase() === q) || 
         (t.tag && t.tag.toLowerCase() === q) ||
-        (t.name && t.name.toLowerCase() === q) ||
-        (t.challongeParticipantId && String(t.challongeParticipantId) === q)
+        (t.name && t.name.toLowerCase() === q)
       ) || null;
     }
 
@@ -645,7 +550,7 @@ teamsRouter.get('/rosters', (_req, res) => {
           team2 = findTeamMatch(teams, draftT2.name) || findTeamMatch(teams, draftT2.tag);
         }
 
-        // 3. Fallback Challonge
+        // 3. Par défaut : les deux premières équipes
         if (!team1) team1 = teams[0];
         if (!team2) team2 = teams.length > 1 ? teams[1] : null;
 

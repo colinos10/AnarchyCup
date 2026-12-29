@@ -59,7 +59,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
       {
         name: '🎮 3. DÉROULEMENT & SCORES',
         value: 
-          '• **Arbre Challonge :** Les matchs et horaires sont disponibles sur Challonge.\n' +
+          '• **Calendrier et classement :** sur le site de la ligue, ou avec `/calendrier` et `/classement`.\n' +
           '• **Validation :** Le capitaine vainqueur doit poster un screenshot clair des scores de fin de match.\n' +
           '• En cas de litige, seuls les screens / replays officiels seront examinés.'
       },

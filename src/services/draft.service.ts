@@ -2,7 +2,6 @@ import express, { Router, Request, Response } from 'express';
 import { Client } from 'discord.js';
 import * as fs from 'fs';
 import * as path from 'path';
-import { challongeAPI, TOURNAMENT_SLUG } from './challonge.js';
 import { MAP_TRANSLATIONS_FR, MAP_TRANSLATIONS_EN } from './mapban.service.js';
 import { readJsonSafe, createDebouncedSaver } from '../utils/json-store.js';
 
@@ -30,7 +29,6 @@ export interface TeamData {
   logoUrl?: string;
   captainId?: string;
   members: TeamMember[];
-  challongeParticipantId?: number | string;
 }
 
 export interface DraftTeamData {
@@ -42,7 +40,6 @@ export interface DraftTeamData {
   captainId?: string;
   players?: string[] | DraftPlayerInfo[];
   members?: TeamMember[];
-  challongeParticipantId?: number | string;
 }
 
 export interface PickItem {
@@ -170,56 +167,28 @@ draftRouter.post('/api/draft/reset', (_req, res) => {
   res.json({ success: true, state: currentDraftState });
 });
 
-// Teams loader Challonge + Discord
+// Équipes de la ligue (bot + base) pour le formulaire du caster
 draftRouter.get('/api/draft/teams', async (_req, res) => {
   try {
-    let challongeParticipants: any[] = [];
-    try {
-      const resp = await challongeAPI.get(`/tournaments/${TOURNAMENT_SLUG}/participants.json`);
-      challongeParticipants = resp.data || [];
-    } catch {
-      challongeParticipants = [];
-    }
-
-    let discordTeams: any[] = [];
-    if (typeof registeredTeamsProvider === 'function') {
-      try {
-        discordTeams = await registeredTeamsProvider();
-      } catch {}
-    }
-
-    if (!discordTeams || discordTeams.length === 0) {
+    let teams: any[] = [];
+    try { teams = (await registeredTeamsProvider()) || []; } catch {}
+    if (!teams.length) {
       const teamFilePath = path.join(process.cwd(), 'data', 'teams.json');
       if (fs.existsSync(teamFilePath)) {
-        try { discordTeams = JSON.parse(fs.readFileSync(teamFilePath, 'utf8')); } catch {}
+        try { teams = JSON.parse(fs.readFileSync(teamFilePath, 'utf8')); } catch {}
       }
     }
-
-    const unified = challongeParticipants.map((p: any) => {
-      const pData = p.participant || p;
-      const pName = pData.name || '';
-      const matched = discordTeams.find((d: any) =>
-        d.name?.toLowerCase() === pName.toLowerCase() ||
-        (d.challongeParticipantId && String(d.challongeParticipantId) === String(pData.id))
-      );
-
-      const rosterSource: any[] = matched?.members || matched?.players || [];
-      const players = rosterSource.map((m: any, i: number) => ({
+    res.json(teams.map((t: any) => ({
+      id: t.tag || t.id,
+      name: t.name || '',
+      tag: t.tag || '',
+      logo: t.logoUrl || t.logo || '',
+      players: (t.players || t.members || []).map((m: any, i: number) => ({
         name: typeof m === 'string' ? m : (m.name || m.ign || ''),
         role: (typeof m === 'object' && m.role) ? m.role : (['FRONTLINE', 'FRONTLINE', 'DAMAGE', 'FLANK', 'SUPPORT'][i] || 'FLEX')
-      }));
-
-      return {
-        id: pData.id,
-        name: pName,
-        tag: matched?.tag || pData.misc || '',
-        logo: matched?.logoUrl || matched?.logo || '',
-        players
-      };
-    });
-
-    res.json(unified);
-  } catch (err) {
+      }))
+    })));
+  } catch {
     res.status(500).json({ error: 'Erreur lors du chargement des équipes' });
   }
 });
@@ -237,8 +206,8 @@ draftRouter.get('/draft/caster', (_req, res) => {
       <div class="section-title" style="color: ${color};">${title}</div>
       <div class="row">
         <div class="col" style="flex: 2;">
-          <label>Importer Challonge</label>
-          <select id="${t}_select" onchange="applyChallongeTeam('${t}', this.value)">
+          <label>Importer une équipe</label>
+          <select id="${t}_select" onchange="applyLeagueTeam('${t}', this.value)">
             <option value="">-- Choisir une équipe --</option>
           </select>
         </div>
@@ -474,7 +443,7 @@ draftRouter.get('/draft/caster', (_req, res) => {
       { bg: '#ec4899', text: '#fff' }  // 10. Magenta
     ];
 
-    let challongeTeams = [];
+    let leagueTeams = [];
     let tomSelects = {};
     let mapSelect = null;
     let saveTimeout = null;
@@ -596,21 +565,21 @@ draftRouter.get('/draft/caster', (_req, res) => {
       showToast('Côtés inversés ! ⇄');
     }
 
-    // --- CHALLONGE & DRAFT SYNC ---
-    async function loadChallongeTeams() {
+    // --- ÉQUIPES DE LA LIGUE ---
+    async function loadLeagueTeams() {
       try {
         const res = await fetch('/api/draft/teams');
-        challongeTeams = await res.json();
+        leagueTeams = await res.json();
         ['t1', 't2'].forEach(t => {
           const el = $(\`\${t}_select\`);
           el.innerHTML = '<option value="">-- Choisir une équipe --</option>' + 
-            challongeTeams.map(item => \`<option value="\${esc(item.id)}">\${item.tag ? '['+esc(item.tag)+'] ' : ''}\${esc(item.name)}</option>\`).join('');
+            leagueTeams.map(item => \`<option value="\${esc(item.id)}">\${item.tag ? '['+esc(item.tag)+'] ' : ''}\${esc(item.name)}</option>\`).join('');
         });
       } catch (err) {}
     }
 
-    function applyChallongeTeam(team, id) {
-      const data = challongeTeams.find(t => String(t.id) === String(id));
+    function applyLeagueTeam(team, id) {
+      const data = leagueTeams.find(t => String(t.id) === String(id));
       if (!data) return;
       setVal(\`\${team}_name\`, data.name);
       setVal(\`\${team}_tag\`, data.tag);
@@ -802,7 +771,7 @@ draftRouter.get('/draft/caster', (_req, res) => {
 
     (async function init() {
       initTomSelects();
-      await loadChallongeTeams();
+      await loadLeagueTeams();
       await fetchState();
     })();
   </script>

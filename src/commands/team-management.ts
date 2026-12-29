@@ -5,7 +5,6 @@ import {
   UserSelectMenuBuilder, 
   EmbedBuilder 
 } from 'discord.js';
-import { challongeAPI, TOURNAMENT_SLUG } from '../services/challonge.js';
 import { teamsService, PlayerInfo } from '../services/teams.service.js';
 import { playerService } from '../services/player.service.js';
 import { LoggerService } from '../services/logger.js';
@@ -39,72 +38,6 @@ export async function handleTeamButtons(interaction: ButtonInteraction) {
     return;
   }
 
-  // Bouton "Relier Challonge"
-  if (customId.startsWith('team_sync_')) {
-    await interaction.deferReply({ ephemeral: true });
-    const tag = customId.replace('team_sync_', '');
-
-    const originalMessage = interaction.message;
-    const oldEmbed = originalMessage?.embeds[0];
-    if (!oldEmbed) {
-      await interaction.editReply("❌ Impossible de trouver le panneau d'équipe.");
-      return;
-    }
-
-    const teamTitle = oldEmbed.title || `[${tag}]`;
-    const cleanTeamName = teamTitle.replace(/^[^\w\[]+/, '').replace('Équipe : ', '').trim();
-
-    try {
-      let challongeId: string | number | undefined = undefined;
-
-      // Récupérer les participants existants
-      const { data: participants } = await challongeAPI.get(`/tournaments/${TOURNAMENT_SLUG}/participants.json`);
-
-      const existingParticipant = participants.find((p: any) => {
-        const pName = (p.participant.name || p.participant.display_name || '').toLowerCase();
-        return pName === cleanTeamName.toLowerCase() || pName.includes(tag.toLowerCase());
-      });
-
-      if (existingParticipant) {
-        challongeId = existingParticipant.participant.id;
-      } else {
-        const res = await challongeAPI.post(`/tournaments/${TOURNAMENT_SLUG}/participants.json`, {
-          participant: { name: cleanTeamName }
-        });
-        challongeId = res.data.participant.id;
-      }
-
-      // Synchroniser avec teamsService
-      const existingTeam = teamsService.findTeam(tag) || teamsService.findTeam(cleanTeamName);
-      await teamsService.setTeam({
-        id: existingTeam?.id || `team_${tag.toLowerCase()}`,
-        name: existingTeam?.name || cleanTeamName,
-        tag: tag.toUpperCase(),
-        challongeParticipantId: challongeId,
-        players: existingTeam?.players || []
-      });
-
-      // Mise à jour de l'embed
-      const updatedFields = oldEmbed.fields.map(field => {
-        if (field.name.includes('Informations')) {
-          return {
-            ...field,
-            value: field.value.replace(/🆔.*Challonge.*:.*/i, `🆔 **Challonge :** \`${challongeId}\``)
-          };
-        }
-        return field;
-      });
-
-      const updatedEmbed = EmbedBuilder.from(oldEmbed).setFields(updatedFields);
-      await originalMessage.edit({ embeds: [updatedEmbed] });
-
-      await interaction.editReply(`✅ Inscription Challonge synchronisée ! (ID : \`${challongeId}\`)`);
-    } catch (e: any) {
-      LoggerService.error('Erreur Challonge', e.response?.data || e.message, 'CHALLONGE');
-      const errorMsg = e.response?.data?.errors ? JSON.stringify(e.response.data.errors) : e.message;
-      await interaction.editReply(`❌ Échec de la liaison Challonge : ${errorMsg}`);
-    }
-  }
 }
 
 // 2. Traitement de la sélection des joueurs dans le menu déroulant
@@ -269,7 +202,6 @@ export async function handleTeamUserSelect(interaction: UserSelectMenuInteractio
       name: existingTeam?.name || cleanTeamName,
       tag: tag,
       logo: existingTeam?.logo,
-      challongeParticipantId: existingTeam?.challongeParticipantId,
       players: playersForService
     });
   } catch (err: any) {

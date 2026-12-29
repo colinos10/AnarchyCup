@@ -51,13 +51,21 @@ Le site (dossier `web/`, React + Vite) est construit par `start.js` et servi par
 - Connexion Discord : renseigner `PUBLIC_URL` et `DISCORD_CLIENT_SECRET`, et ajouter `PUBLIC_URL/auth/discord/callback` dans le portail développeur Discord (OAuth2 → Redirects).
 - Le règlement affiché se modifie dans `web/src/pages/Rules.tsx`.
 
+## Jour de match (Discord)
+
+Renseigner `MATCH_CHANNEL_ID` (salon où le bot crée un fil privé par match). Le bot a besoin des permissions « Créer des fils privés », « Envoyer des messages dans les fils » et « Gérer les fils ».
+
+- 24 h avant : fil privé avec les joueurs des deux équipes (`/ligue fil` pour le créer tout de suite).
+- 30 → 15 min avant : check-in des capitaines (bouton « Je suis là »). Une équipe absente : les admins sont prévenus (`LEAGUE_ADMIN_ROLE_ID`).
+- `/tirage` avant chaque manche : carte, 2 bans du bot, équipe qui bannit en premier. Résultat de la manche par boutons, avec les points de capture.
+- POV : bouton « Mon lien POV » (lien VDO.Ninja de partage d'écran pour le joueur) et « Liens casters » (liens à mettre en source navigateur dans OBS, réservés aux admins et au rôle `CASTER_ROLE_ID`).
+
 ## Overlays
 
 | Adresse | Contenu |
 |---|---|
 | `/draft/caster?key=ADMIN_API_TOKEN` | Tableau de bord caster (la clé est mémorisée après la première ouverture) |
 | `/veto` | Veto de maps |
-| `/bracket` | Arbre du tournoi |
 | `/rosters` | Rosters du match en cours |
 | `/match` | Bandeau du match |
 | `/twitch/viewer.html` | Test de l'extension Twitch |

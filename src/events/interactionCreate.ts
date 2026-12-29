@@ -1,9 +1,4 @@
 import { Interaction } from 'discord.js';
-import { 
-  handleAdminButtons, 
-  handleAdminSelectMenu, 
-  handleAdminModal 
-} from '../commands/admin-panel.js';
 import { handleTeamButtons, handleTeamUserSelect } from '../commands/team-management.js';
 import { isMatchDayInteraction, handleMatchDayButton, handleMatchDayModal } from '../services/match-day.service.js';
 import { handleLeagueButtons, handleLeagueModal } from '../commands/resultat.js';
@@ -32,9 +27,7 @@ export async function onInteraction(interaction: Interaction, commandsMap: Map<s
 
     // 3. Boutons
     if (interaction.isButton()) {
-      if (interaction.customId.startsWith('admin_')) {
-        await handleAdminButtons(interaction);
-      } else if (interaction.customId.startsWith('team_')) {
+      if (interaction.customId.startsWith('team_')) {
         await handleTeamButtons(interaction);
       } else if (isMatchDayInteraction(interaction.customId)) {
         await handleMatchDayButton(interaction);
@@ -42,14 +35,6 @@ export async function onInteraction(interaction: Interaction, commandsMap: Map<s
         await handleLeagueButtons(interaction);
       }
       // Note: les boutons commençant par 'veto_' sont déjà gérés par leur propre Collector
-      return;
-    }
-
-    // 4. Menus déroulants textuels (admin-panel / sélection de match)
-    if (interaction.isStringSelectMenu()) {
-      if (interaction.customId.startsWith('admin_select_')) {
-        await handleAdminSelectMenu(interaction);
-      }
       return;
     }
 
@@ -70,12 +55,6 @@ export async function onInteraction(interaction: Interaction, commandsMap: Map<s
       if (interaction.customId.startsWith('league_')) {
         await handleLeagueModal(interaction);
         return;
-      }
-      if (
-        interaction.customId.startsWith('modal_score_submit') || 
-        interaction.customId.startsWith('admin_')
-      ) {
-        await handleAdminModal(interaction);
       }
       return;
     }

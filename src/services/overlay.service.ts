@@ -1,7 +1,6 @@
 import express from 'express';
 import path from 'path';
 import { mapbanRouter } from './mapban.service.js';
-import { bracketRouter } from './bracket.service.js';
 import { draftRouter, setDraftTeamDataProvider } from './draft.service.js';
 import { teamsRouter, teamsService } from './teams.service.js';
 import { matchRouter } from './match.service.js';
@@ -79,7 +78,6 @@ setDraftTeamDataProvider(() => {
 // 🛣️ ROUTES & SOUS-SERVICES MODULAIRES
 // ==========================================
 app.use(mapbanRouter);
-app.use(bracketRouter);
 app.use(draftRouter);
 app.use(teamsRouter);
 app.use(matchRouter);
@@ -90,7 +88,7 @@ app.use(siteApiRouter);
 
 // ==========================================
 // 🖥️ SITE DE LA LIGUE (web/dist, construit par « npm run build:web »)
-// Les overlays (/veto, /bracket, /rosters, /match, /draft/caster…) sont déclarés avant
+// Les overlays (/veto, /rosters, /match, /draft/caster…) sont déclarés avant
 // et restent prioritaires ; tout le reste affiche le site.
 // ==========================================
 const WEB_DIR = path.join(process.cwd(), 'web', 'dist');
@@ -112,7 +110,6 @@ export function startOverlayServer(): void {
   app.listen(PORT, () => {
     console.log(`\x1b[32m[OBS / TWITCH] Serveur overlay & API actif sur le port ${PORT}\x1b[0m`);
     console.log(`\x1b[36m 👉 Map Pick & Ban    : http://localhost:${PORT}/veto\x1b[0m`);
-    console.log(`\x1b[36m 👉 Bracket Tournoi   : http://localhost:${PORT}/bracket\x1b[0m`);
     console.log(`\x1b[36m 👉 Champion Draft OBS: http://localhost:${PORT}/draft\x1b[0m`);
     console.log(`\x1b[36m 👉 Match Rosters OBS : http://localhost:${PORT}/rosters\x1b[0m`);
     console.log(`\x1b[36m 👉 Match Banner OBS  : http://localhost:${PORT}/match\x1b[0m`);
@@ -126,7 +123,6 @@ export function startOverlayServer(): void {
 // 📦 RÉ-EXPORTS GLOBAUX
 // ==========================================
 export { mapbanRouter } from './mapban.service.js';
-export { bracketRouter } from './bracket.service.js';
 export { draftRouter, updateDraftOverlay, setDraftTeamDataProvider } from './draft.service.js';
 export { teamsService, teamsRouter, type RosterTeam, type PlayerInfo, type RoleType } from './teams.service.js';
 export { matchRouter, matchOverlayService, type ActiveMatchState } from './match.service.js';

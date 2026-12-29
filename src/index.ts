@@ -2,14 +2,10 @@ import 'dotenv/config'; // Charge .env immédiatement avant les imports suivants
 import { Client, GatewayIntentBits, Events, Guild } from 'discord.js';
 
 // Import de toutes les commandes Slash
-import * as adminPanel from './commands/admin-panel.js';
-import * as bracket from './commands/bracket.js';
 import * as createTeam from './commands/create-team.js';
 import * as deleteTeam from './commands/delete-team.js';
 import * as draft from './commands/draft.js';
-import * as forfeit from './commands/forfeit.js';
 import * as linkIgn from './commands/link-ign.js';
-import * as matchs from './commands/matchs.js';
 import * as prediction from './commands/prediction.js';
 import * as roster from './commands/roster.js';
 import * as sendRules from './commands/send-rules.js';
@@ -28,7 +24,6 @@ import { onInteraction } from './events/interactionCreate.js';
 import { updateServerStats } from './services/stats.service.js';
 import { LoggerService } from './services/logger.js';
 import { startOverlayServer } from './services/overlay.service.js';
-import { startChallongeTracker } from './services/challonge-tracker.service.js';
 import { setDraftDiscordClient } from './services/draft.service.js';
 import { setDiscordSyncClient } from './services/discord-sync.service.js';
 import { startMatchDay } from './services/match-day.service.js';
@@ -51,14 +46,10 @@ const client = new Client({
 
 // Liste exhaustive des commandes
 const commandList = [
-  adminPanel,
-  bracket,
   createTeam,
   deleteTeam,
   draft,
-  forfeit,
   linkIgn,
-  matchs,
   prediction,
   roster,
   sendRules,
@@ -113,9 +104,6 @@ client.once(Events.ClientReady, async (readyClient) => {
 
   // Serveur Web pour l'overlay OBS & Twitch
   startOverlayServer();
-
-  // Suivi automatique des résultats Challonge
-  startChallongeTracker(readyClient);
 
   // Mise à jour initiale des statistiques
   setTimeout(() => {
