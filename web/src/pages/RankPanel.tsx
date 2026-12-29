@@ -14,6 +14,7 @@ export default function RankPanel({ user, onSaved }: { user: Me; onSaved: (u: Me
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   const state = !user.rankCurrent ? null
+    : user.rankSource === 'api' ? { cls: 'ok', text: user.rankTp != null ? t('Lu automatiquement dans Paladins ({tp} TP)', { tp: user.rankTp }) : t('Lu automatiquement dans Paladins') }
     : user.rankVerified ? { cls: 'ok', text: t('Vérifié par le staff') }
       : user.rankProofUrl ? { cls: 'wait', text: t('En attente de vérification par le staff') }
         : { cls: 'none', text: t('Non vérifié : ajoute une capture de ton écran de classé') };

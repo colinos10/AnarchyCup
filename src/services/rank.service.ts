@@ -36,7 +36,7 @@ export async function updateMyRank(profileId: string, input: Record<string, unkn
 
   await requireDb().query(
     `update public.profiles set rank_current = $2, rank_best = $3, rank_proof_url = $4, rank_updated_at = now(),
-            rank_verified_at = null, rank_verified_by = null
+            rank_verified_at = null, rank_verified_by = null, rank_source = 'declared', rank_tp = null
      where id = $1`,
     [profileId, current, best, proof]
   );

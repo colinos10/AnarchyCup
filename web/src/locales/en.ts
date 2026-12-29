@@ -414,5 +414,7 @@ const dict: Record<string, string> = {
   "Enregistrer le rang": "Save rank",
   "Stats sur PaladinsCat": "Stats on PaladinsCat",
   "Stats": "Stats",
+  "Lu automatiquement dans Paladins ({tp} TP)": "Read automatically from Paladins ({tp} TP)",
+  "Lu automatiquement dans Paladins": "Read automatically from Paladins",
 };
 export default dict;

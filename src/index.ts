@@ -28,6 +28,7 @@ import { startOverlayServer } from './services/overlay.service.js';
 import { setDraftDiscordClient } from './services/draft.service.js';
 import { setDiscordSyncClient } from './services/discord-sync.service.js';
 import { startMatchDay } from './services/match-day.service.js';
+import { startRankSync } from './services/hirez.service.js';
 import { teamsService } from './services/teams.service.js';
 import { playerService } from './services/player.service.js';
 
@@ -97,6 +98,7 @@ client.once(Events.ClientReady, async (readyClient) => {
   setDraftDiscordClient(readyClient);
   setDiscordSyncClient(readyClient);
   startMatchDay(readyClient);
+  startRankSync();
 
   const slashData = commandList
     .filter((c: any) => c?.data && typeof c.data.toJSON === 'function')

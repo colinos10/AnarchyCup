@@ -110,7 +110,8 @@ export const COMMANDS: Record<string, CommandHelp> = {
       'forcer-resultat : impose un résultat officiel',
       'forfait : déclare une équipe forfait',
       'fil : crée tout de suite le fil Discord d\'un match',
-      'echeance : compte à rebours de l\'accueil du site'
+      'echeance : compte à rebours de l\'accueil du site',
+      'rangs : relit tout de suite les rangs dans l\'API Hi-Rez (si les clés sont configurées)'
     ],
     tips: ['Toutes les réponses de /ligue ne sont visibles que par toi.']
   },
@@ -193,6 +194,12 @@ export const COMMANDS: Record<string, CommandHelp> = {
     summary: 'Affiche un compte à rebours sur l\'accueil du site (ex. « Début du seeding »). Sans échéance, l\'accueil compte jusqu\'au prochain match.',
     options: ['libelle : ce qui commence', 'date : AAAA-MM-JJ', 'heure : heure de Paris', 'effacer : retire le compte à rebours'],
     example: '/ligue echeance libelle:Début du seeding date:2027-02-06 heure:14:00'
+  },
+  'ligue rangs': {
+    name: 'ligue rangs',
+    who: 'Admins',
+    summary: 'Relit tout de suite les rangs classés des joueurs dans l\'API Hi-Rez. Sinon, le bot le fait tout seul toutes les 12 heures.',
+    tips: ['Ne marche que si HIREZ_DEV_ID et HIREZ_AUTH_KEY sont renseignés.', 'Les joueurs qui masquent leur profil dans le jeu gardent leur rang déclaré.']
   },
   'ligue fil': {
     name: 'ligue fil',
@@ -325,7 +332,7 @@ export const CATEGORIES: HelpCategory[] = [
       'Besoin du fil plus tôt : /ligue fil.',
       'Rangs : quand un joueur déclare son rang avec une capture, une demande arrive dans le salon du staff. « Valider le rang » ajoute la coche, « Refuser » retire la capture et le joueur est prévenu.'
     ],
-    commands: ['ligue forcer-resultat', 'ligue forfait', 'ligue fil', 'tirage', 'delete-team']
+    commands: ['ligue forcer-resultat', 'ligue forfait', 'ligue fil', 'ligue rangs', 'tirage', 'delete-team']
   },
   {
     id: 'stream',
@@ -352,6 +359,7 @@ export const CATEGORIES: HelpCategory[] = [
       'CASTER_ROLE_ID : rôle qui voit les liens POV.',
       'RESULTS_CHANNEL_ID : salon où les résultats officiels sont annoncés.',
       'STAFF_CHANNEL_ID : salon où arrivent les demandes « Contacter le staff » du site (boutons « Je m\'en occupe » et « Clore »).',
+      'HIREZ_DEV_ID et HIREZ_AUTH_KEY : clés de l\'API Hi-Rez, pour lire les rangs automatiquement (facultatif).',
       'Après un changement de variable : redémarrer le conteneur.'
     ],
     commands: ['send-rules', 'stats-setup']

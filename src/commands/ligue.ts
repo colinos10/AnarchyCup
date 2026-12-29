@@ -18,6 +18,7 @@ import { matchLabel, matchLine } from '../league/format.js';
 import { ensureLeagueDb, errorMessage } from '../league/discord-helpers.js';
 import { LoggerService } from '../services/logger.js';
 import { forceThread } from '../services/match-day.service.js';
+import { hirezEnabled, syncRanks } from '../services/hirez.service.js';
 
 // ==========================================
 // 🛠️ /ligue : gestion de la saison par les admins
@@ -85,6 +86,7 @@ export const data = new SlashCommandBuilder()
       .addStringOption((o) => o.setName('heure').setDescription('Heure de Paris, ex : 14:00').setRequired(false))
       .addBooleanOption((o) => o.setName('effacer').setDescription('Retirer le compte à rebours').setRequired(false))
   )
+  .addSubcommand((s) => s.setName('rangs').setDescription('Relit tout de suite les rangs des joueurs dans l\'API Hi-Rez'))
   .addSubcommand((s) =>
     s.setName('fil').setDescription('Crée tout de suite le fil Discord d\'un match (sinon : 24 h avant)')
       .addStringOption((o) => o.setName('match').setDescription('Le match').setRequired(true).setAutocomplete(true))
@@ -191,6 +193,16 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         const at = parisToDate(date, time);
         await pool!.query(`update public.seasons set milestone_label = $2, milestone_at = $3 where id = $1`, [season.id, label, at]);
         await interaction.editReply(`✅ Accueil du site : « ${label} » dans un compte à rebours jusqu'au <t:${Math.floor(at.getTime() / 1000)}:F>.`);
+        return;
+      }
+
+      case 'rangs': {
+        if (!hirezEnabled()) {
+          await interaction.editReply('❌ Clés Hi-Rez absentes : ajoute HIREZ_DEV_ID et HIREZ_AUTH_KEY dans les variables du conteneur.');
+          return;
+        }
+        const r = await syncRanks();
+        await interaction.editReply(`✅ Rangs relus : ${r.updated} mis à jour sur ${r.checked} joueurs avec un ID Paladins. ${r.hidden} profil(s) masqué(s) dans le jeu gardent leur rang déclaré.`);
         return;
       }
 

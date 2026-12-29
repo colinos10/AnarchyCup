@@ -98,6 +98,8 @@ export interface MyProfile {
   rankBest: string | null;
   rankProofUrl: string | null;
   rankVerified: boolean;
+  rankSource: string | null;
+  rankTp: number | null;
 }
 
 export async function getMyProfile(profileId: string): Promise<MyProfile> {
@@ -106,7 +108,7 @@ export async function getMyProfile(profileId: string): Promise<MyProfile> {
   const res = await db.query(
     `select p.discord_id, coalesce(p.discord_username, p.display_name) as username, p.avatar_url, p.paladins_ign, p.paladins_id,
             p.region, p.main_role, p.twitch_url, p.has_wolper, p.is_admin,
-            p.rank_current, p.rank_best, p.rank_proof_url, p.rank_verified_at,
+            p.rank_current, p.rank_best, p.rank_proof_url, p.rank_verified_at, p.rank_source, p.rank_tp,
             t.tag, t.name as team_name, (t.captain_id = p.id) as is_captain
      from public.profiles p
      left join public.roster_entries re on re.profile_id = p.id and re.season_id = $2 and re.left_at is null
@@ -131,7 +133,9 @@ export async function getMyProfile(profileId: string): Promise<MyProfile> {
     rankCurrent: r.rank_current,
     rankBest: r.rank_best,
     rankProofUrl: r.rank_proof_url,
-    rankVerified: !!r.rank_verified_at
+    rankVerified: !!r.rank_verified_at,
+    rankSource: r.rank_source,
+    rankTp: r.rank_tp
   };
 }
 

@@ -39,6 +39,7 @@ export interface Me {
   region: string; mainRole: string | null; twitchUrl: string | null; hasWolper: boolean; isAdmin: boolean;
   team: { tag: string; name: string; isCaptain: boolean } | null;
   rankCurrent: string | null; rankBest: string | null; rankProofUrl: string | null; rankVerified: boolean;
+  rankSource: string | null; rankTp: number | null;
 }
 
 export interface Invitation { id: string; team: { tag: string; name: string; logoUrl: string | null }; invitedBy: string | null; createdAt: string }

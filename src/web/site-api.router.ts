@@ -9,6 +9,7 @@ import * as recruitment from '../services/recruitment.service.js';
 import * as scrims from '../services/scrim.service.js';
 import * as staff from '../services/staff.service.js';
 import { updateMyRank } from '../services/rank.service.js';
+import { hirezEnabled, syncRanks } from '../services/hirez.service.js';
 
 // ==========================================
 // 🌐 API du site (/api/site/...)
@@ -36,6 +37,7 @@ siteApiRouter.get('/api/site/me', wrap(async (req, res) => {
 
 siteApiRouter.put('/api/site/me', requireLogin, wrap(async (req, res) => {
   await updateMyProfile(req.siteUser!.id, req.body || {});
+  if (hirezEnabled() && req.body?.paladinsId) await syncRanks([req.siteUser!.id]).catch(() => null);
   // Le bot garde une copie des profils en mémoire : on la recharge
   await playerService.init().catch(() => null);
   res.json({ user: await getMyProfile(req.siteUser!.id) });
