@@ -118,12 +118,15 @@ const RANK_IMAGES: Record<string, string> = Object.fromEntries(
   Object.entries(import.meta.glob('./assets/ranks/*.{png,webp,svg,jpg}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)
     .map(([path, url]) => [path.split('/').pop()!.replace(/\.\w+$/, ''), url])
 );
+/** Image d'un rang : celle de la division (gold-3) si elle existe, sinon celle du palier (gold). */
+export const rankImage = (code: string | null | undefined): string | undefined =>
+  code ? RANK_IMAGES[code] ?? RANK_IMAGES[rankTier(code)] : RANK_IMAGES.unranked;
 
 export function RankBadge({ rank, verified, small }: { rank: string | null | undefined; verified?: boolean; small?: boolean }) {
   if (!rank) return null;
   return (
     <span className={`rank rank--${rankTier(rank)} ${small ? 'rank--small' : ''}`} title={verified ? t('Rang vérifié par le staff') : t('Rang déclaré par le joueur')}>
-      {RANK_IMAGES[rank] && <img className="rank__icon" src={RANK_IMAGES[rank]} alt="" />}
+      {rankImage(rank) && <img className="rank__icon" src={rankImage(rank)} alt="" />}
       {rankLabel(rank)}
       {verified && <span className="rank__ok" aria-label={t('vérifié')}>✓</span>}
     </span>

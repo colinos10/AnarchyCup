@@ -2,7 +2,7 @@ import { useParams, Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../hooks';
 import { ROLE_LABELS, isFinished } from '../format';
-import { MatchRow, Loading, RankBadge, TeamBadge } from '../components';
+import { MatchRow, Loading, RankBadge, TeamBadge, rankImage } from '../components';
 import { t, locale } from '../i18n';
 import { paladinsCatUrl } from '../ranks';
 
@@ -60,6 +60,8 @@ export default function PlayerPage() {
 
           <div className="panel">
             <h2 className="panel__title">{t('Rang')}</h2>
+            <div className="rank-panel">
+            {rankImage(p.rank) && <img className="rank-panel__emblem" src={rankImage(p.rank)} alt="" />}
             {p.rank ? (
               <dl className="facts">
                 <dt>{t('Actuel')}</dt>
@@ -69,6 +71,7 @@ export default function PlayerPage() {
                 <dd className="muted">{p.rankSource === 'api' ? t('Lu automatiquement dans Paladins') : p.rankVerified ? t('Vérifié par le staff') : t('Déclaré par le joueur, pas encore vérifié')}</dd>
               </dl>
             ) : <p className="muted">{t('Rang pas encore renseigné.')}</p>}
+            </div>
             {p.paladinsIgn && <p><a href={paladinsCatUrl(p.paladinsIgn)} target="_blank" rel="noopener noreferrer">{t('Stats sur PaladinsCat')}</a></p>}
           </div>
 
