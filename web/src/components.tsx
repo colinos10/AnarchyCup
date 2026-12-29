@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Match, Team, TeamRef } from './api';
 import { fmtShort, fmtTime, isFinished, MATCH_STATUS } from './format';
@@ -113,42 +113,17 @@ export function Countdown({ to }: { to: string }) {
 }
 
 /** Rang classé : pastille colorée selon le palier, coche si le staff l'a vérifié. */
-// Petits emblèmes de rang dessinés pour la ligue (couleur = celle du palier)
-const SHIELD = 'M8 1.2 14 3.4v4.3c0 3.6-2.5 6-6 7.1-3.5-1.1-6-3.5-6-7.1V3.4Z';
-const STAR = 'M8 3.6l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4Z';
-function RankIcon({ tier }: { tier: string }) {
-  const inner: Record<string, ReactElement> = {
-    bronze: <path d="M5.5 7.5 8 9.6l2.5-2.1" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />,
-    silver: <path d="M5.5 5.6 8 7.7l2.5-2.1M5.5 8.6 8 10.7l2.5-2.1" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />,
-    gold: <path d="M5.3 4.8 8 7l2.7-2.2M5.3 7.4 8 9.6l2.7-2.2M5.3 10 8 12.2l2.7-2.2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />,
-    platinum: <path d="M8 4.2 10.6 7.6 8 11.4 5.4 7.6Z" fill="currentColor" />,
-    master: <path d={STAR} fill="currentColor" />,
-  };
-  if (tier === 'diamond') return (
-    <svg className="rank__icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M4.6 2.5h6.8L14.5 6 8 14 1.5 6Z" fill="currentColor" fillOpacity=".22" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d="M1.8 6h12.4M5.6 6 8 13.4 10.4 6M4.6 2.5 5.6 6 8 2.5 10.4 6l1-3.5" fill="none" stroke="currentColor" strokeWidth=".9" strokeLinejoin="round" />
-    </svg>
-  );
-  if (tier === 'grandmaster') return (
-    <svg className="rank__icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M2.2 4.5c-.4 3.4 1 6.4 4.1 8.6M13.8 4.5c.4 3.4-1 6.4-4.1 8.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-      <path d="M8 2.4l1.5 3.1 3.4.5-2.5 2.4.6 3.4L8 10.2l-3 1.6.6-3.4L3.1 6l3.4-.5Z" fill="currentColor" />
-    </svg>
-  );
-  return (
-    <svg className="rank__icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d={SHIELD} fill="currentColor" fillOpacity=".18" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-      {inner[tier]}
-    </svg>
-  );
-}
+// Logos des rangs : déposés dans web/src/assets/ranks/ (bronze-5.png … diamond-1.png, master.png, grandmaster.png)
+const RANK_IMAGES: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob('./assets/ranks/*.{png,webp,svg,jpg}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)
+    .map(([path, url]) => [path.split('/').pop()!.replace(/\.\w+$/, ''), url])
+);
 
 export function RankBadge({ rank, verified, small }: { rank: string | null | undefined; verified?: boolean; small?: boolean }) {
   if (!rank) return null;
   return (
     <span className={`rank rank--${rankTier(rank)} ${small ? 'rank--small' : ''}`} title={verified ? t('Rang vérifié par le staff') : t('Rang déclaré par le joueur')}>
-      <RankIcon tier={rankTier(rank)} />
+      {RANK_IMAGES[rank] && <img className="rank__icon" src={RANK_IMAGES[rank]} alt="" />}
       {rankLabel(rank)}
       {verified && <span className="rank__ok" aria-label={t('vérifié')}>✓</span>}
     </span>
