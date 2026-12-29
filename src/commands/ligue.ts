@@ -86,7 +86,7 @@ export const data = new SlashCommandBuilder()
       .addStringOption((o) => o.setName('heure').setDescription('Heure de Paris, ex : 14:00').setRequired(false))
       .addBooleanOption((o) => o.setName('effacer').setDescription('Retirer le compte à rebours').setRequired(false))
   )
-  .addSubcommand((s) => s.setName('rangs').setDescription('Relit tout de suite les rangs des joueurs dans l\'API Hi-Rez'))
+  .addSubcommand((s) => s.setName('rangs').setDescription('Relit tout de suite les rangs des joueurs dans Paladins'))
   .addSubcommand((s) =>
     s.setName('fil').setDescription('Crée tout de suite le fil Discord d\'un match (sinon : 24 h avant)')
       .addStringOption((o) => o.setName('match').setDescription('Le match').setRequired(true).setAutocomplete(true))
@@ -198,7 +198,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
 
       case 'rangs': {
         if (!hirezEnabled()) {
-          await interaction.editReply('❌ Clés Hi-Rez absentes : ajoute HIREZ_DEV_ID et HIREZ_AUTH_KEY dans les variables du conteneur.');
+          await interaction.editReply('❌ Aucune clé : ajoute TEMPEST_API_KEY (ou HIREZ_DEV_ID et HIREZ_AUTH_KEY) dans les variables du conteneur.');
           return;
         }
         const r = await syncRanks();

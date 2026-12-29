@@ -11,12 +11,22 @@ import { LoggerService } from './logger.js';
 //  - garde-fou : on s'arrête bien avant la limite de 7 500 requêtes par jour
 // ==========================================
 
-const BASE = 'https://api.paladins.com/paladinsapi.svc';
+// Deux sources possibles, mêmes appels :
+//  - l'API officielle de Hi-Rez (HIREZ_DEV_ID + HIREZ_AUTH_KEY)
+//  - la copie de Tempest Stats, celle qu'utilise l'Areku Cup (TEMPEST_API_KEY = tsk_…)
+const OFFICIAL = 'https://api.paladins.com/paladinsapi.svc';
+const TEMPEST = 'https://stats.lowrezstudio.com/paladinsapi.svc';
+function tempestKey() {
+  // « tsk_1234abcd… » : le nombre sert de devId, la suite d'authKey
+  const m = /^tsk_(\d+)[_-]?(.+)$/.exec((process.env.TEMPEST_API_KEY || '').trim());
+  return m ? { devId: m[1], authKey: m[2] } : null;
+}
+const base = () => process.env.HIREZ_API_BASE || (!process.env.HIREZ_DEV_ID && tempestKey() ? TEMPEST : OFFICIAL);
 const DAILY_BUDGET = Number(process.env.HIREZ_DAILY_BUDGET) || 3000;
 const SYNC_HOURS = Math.max(1, Number(process.env.HIREZ_SYNC_HOURS) || 12);
 
-const devId = () => process.env.HIREZ_DEV_ID || '';
-const authKey = () => process.env.HIREZ_AUTH_KEY || '';
+const devId = () => process.env.HIREZ_DEV_ID || tempestKey()?.devId || '';
+const authKey = () => process.env.HIREZ_AUTH_KEY || tempestKey()?.authKey || '';
 export const hirezEnabled = () => !!devId() && !!authKey();
 
 let session: string | null = null;
@@ -47,7 +57,7 @@ async function getJson(url: string) {
 
 async function createSession() {
   const ts = timestamp();
-  const data = await getJson(`${BASE}/createsessionJson/${devId()}/${signature('createsession', ts)}/${ts}`);
+  const data = await getJson(`${base()}/createsessionJson/${devId()}/${signature('createsession', ts)}/${ts}`);
   if (data?.ret_msg !== 'Approved' || !data.session_id) throw new Error(`Session Hi-Rez refusée : ${data?.ret_msg ?? 'réponse vide'}`);
   session = data.session_id;
   return session!;
@@ -58,7 +68,7 @@ async function call(method: string, params: string[] = [], retry = true): Promis
   if (!hirezEnabled()) throw new Error('Clés Hi-Rez absentes');
   const sid = session || (await createSession());
   const ts = timestamp();
-  const url = `${BASE}/${method}Json/${devId()}/${signature(method, ts)}/${sid}/${ts}${params.length ? '/' + params.map(encodeURIComponent).join('/') : ''}`;
+  const url = `${base()}/${method}Json/${devId()}/${signature(method, ts)}/${sid}/${ts}${params.length ? '/' + params.map(encodeURIComponent).join('/') : ''}`;
   const data = await getJson(url);
   const msg = Array.isArray(data) ? data[0]?.ret_msg : data?.ret_msg;
   if (msg && /invalid session/i.test(String(msg)) && retry) {

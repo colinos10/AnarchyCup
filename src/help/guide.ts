@@ -111,7 +111,7 @@ export const COMMANDS: Record<string, CommandHelp> = {
       'forfait : déclare une équipe forfait',
       'fil : crée tout de suite le fil Discord d\'un match',
       'echeance : compte à rebours de l\'accueil du site',
-      'rangs : relit tout de suite les rangs dans l\'API Hi-Rez (si les clés sont configurées)'
+      'rangs : relit tout de suite les rangs dans Paladins (si une clé est configurée)'
     ],
     tips: ['Toutes les réponses de /ligue ne sont visibles que par toi.']
   },
@@ -199,7 +199,7 @@ export const COMMANDS: Record<string, CommandHelp> = {
     name: 'ligue rangs',
     who: 'Admins',
     summary: 'Relit tout de suite les rangs classés des joueurs dans l\'API Hi-Rez. Sinon, le bot le fait tout seul toutes les 12 heures.',
-    tips: ['Ne marche que si HIREZ_DEV_ID et HIREZ_AUTH_KEY sont renseignés.', 'Les joueurs qui masquent leur profil dans le jeu gardent leur rang déclaré.']
+    tips: ['Ne marche qu\'avec une clé : TEMPEST_API_KEY (Tempest Stats) ou HIREZ_DEV_ID et HIREZ_AUTH_KEY (Hi-Rez).', 'Les joueurs qui masquent leur profil dans le jeu gardent leur rang déclaré.']
   },
   'ligue fil': {
     name: 'ligue fil',
@@ -359,7 +359,7 @@ export const CATEGORIES: HelpCategory[] = [
       'CASTER_ROLE_ID : rôle qui voit les liens POV.',
       'RESULTS_CHANNEL_ID : salon où les résultats officiels sont annoncés.',
       'STAFF_CHANNEL_ID : salon où arrivent les demandes « Contacter le staff » du site (boutons « Je m\'en occupe » et « Clore »).',
-      'HIREZ_DEV_ID et HIREZ_AUTH_KEY : clés de l\'API Hi-Rez, pour lire les rangs automatiquement (facultatif).',
+      'TEMPEST_API_KEY (ou HIREZ_DEV_ID et HIREZ_AUTH_KEY) : clé pour lire les rangs automatiquement (facultatif).',
       'Après un changement de variable : redémarrer le conteneur.'
     ],
     commands: ['send-rules', 'stats-setup']
