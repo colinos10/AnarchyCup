@@ -128,6 +128,12 @@ async function threadOf(matchId: string): Promise<ThreadChannel | null> {
   return ch;
 }
 
+/** Poste un message dans le fil du match, s'il existe (sinon rien). */
+export async function announceInThread(matchId: string, content: string): Promise<void> {
+  const thread = await threadOf(matchId).catch(() => null);
+  if (thread) await thread.send({ content, allowedMentions: { parse: [] } }).catch(() => null);
+}
+
 function povButtons(matchId: string) {
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder().setCustomId(`league_pov_me_${matchId}`).setLabel('Mon lien POV').setEmoji('🎥').setStyle(ButtonStyle.Secondary),

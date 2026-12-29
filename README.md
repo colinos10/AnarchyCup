@@ -85,3 +85,12 @@ db/migrations/  schéma SQL de la ligue
 twitch-extension/
 public/         images des champions et logos
 ```
+
+## Espace admin du site
+
+Page `/admin` (lien « Admin » dans l'en-tête), réservée aux membres du serveur Discord qui ont la permission
+« Gérer le serveur » ou le rôle `LEAGUE_ADMIN_ROLE_ID` (nécessite `GUILD_ID`). On y retrouve tout ce que font
+`/ligue` et les boutons du salon staff : statut de la saison, divisions, placement des équipes, calendrier,
+compte à rebours, résultats forcés, forfaits, déplacement d'un match, fil Discord, rosters (rôle, capitaine,
+retrait, dissolution), rangs à vérifier avec la capture, et demandes « Contacter le staff ».
+Chaque action est notée dans les logs du bot avec le nom de l'admin.

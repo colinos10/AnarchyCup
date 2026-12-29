@@ -143,6 +143,16 @@ async function postToStaff(id: string) {
   await requireDb().query(`update public.tickets set discord_message_id = $2, discord_channel_id = $3 where id = $1`, [id, msg.id, channel.id]);
 }
 
+/** Met à jour le message du ticket dans le salon staff (après une action faite sur le site). */
+export async function refreshTicketMessage(id: string): Promise<void> {
+  const client = discordClient();
+  const t = await ticketRow(id).catch(() => null);
+  if (!client || !t?.discord_message_id || !t.discord_channel_id) return;
+  const channel = await client.channels.fetch(t.discord_channel_id).catch(() => null) as TextChannel | null;
+  const msg = channel && 'messages' in channel ? await channel.messages.fetch(t.discord_message_id).catch(() => null) : null;
+  if (msg) await msg.edit({ embeds: [await ticketEmbed(t)], components: [ticketButtons(t.id, t.status, !!t.claimed_by)] }).catch(() => null);
+}
+
 async function adminProfile(discordId: string) {
   const r = await requireDb().query<{ id: string }>(`select id from public.profiles where discord_id = $1`, [discordId]);
   return r.rows[0]?.id ?? null;

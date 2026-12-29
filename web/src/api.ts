@@ -94,6 +94,24 @@ export interface Ticket {
 }
 export type NotifScope = 'equipe' | 'recrutement' | 'scrims' | 'contact' | 'profil';
 
+export interface AdminOverview {
+  season: Season & { maxTeams: number | null };
+  milestone: { label: string; at: string } | null;
+  divisions: { tier: number; name: string; teams: TeamRef[]; matchCount: number; played: number }[];
+  unplaced: TeamRef[];
+  pending: { ranks: number; tickets: number; disputes: number };
+  ranksApi: boolean;
+}
+export interface AdminTeam {
+  tag: string; name: string; logoUrl: string | null; divisionTier: number | null; forfeits: number; jokersUsed: number;
+  players: { name: string; role: string; isCaptain: boolean; profileId: string | null }[];
+}
+export interface PendingRank { profileId: string; name: string; avatarUrl: string | null; rank: string; rankBest: string | null; proofUrl: string | null; updatedAt: string | null }
+export interface AdminTicket {
+  id: string; shortId: string; category: string; subject: string; message: string; status: string; resolution: string | null;
+  author: string; authorId: string | null; claimedBy: string | null; matchId: string | null; createdAt: string; resolvedAt: string | null;
+}
+
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
@@ -110,6 +128,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  admin: {
+    overview: () => request<AdminOverview>('/api/site/admin/overview'),
+    post: (path: string, body: unknown = {}) => request<any>(path, { method: 'POST', body: JSON.stringify(body) }),
+    matches: (q: { division?: number; etat?: string }) => {
+      const p = new URLSearchParams();
+      if (q.division) p.set('division', String(q.division));
+      if (q.etat) p.set('etat', q.etat);
+      return request<Match[]>(`/api/site/admin/matches?${p}`);
+    },
+    teams: () => request<AdminTeam[]>('/api/site/admin/teams'),
+    ranks: () => request<PendingRank[]>('/api/site/admin/ranks'),
+    tickets: (closed: boolean) => request<AdminTicket[]>(`/api/site/admin/tickets${closed ? '?etat=clos' : ''}`)
+  },
   season: () => request<SeasonInfo>('/api/league/season'),
   standings: () => request<DivisionStandings[]>('/api/league/standings'),
   matches: (q: { division?: number; equipe?: string; statut?: 'a-venir' | 'termines' } = {}) => {

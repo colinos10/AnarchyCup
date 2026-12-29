@@ -12,6 +12,7 @@ import MyTeam from './pages/MyTeam';
 import Recruitment from './pages/Recruitment';
 import Scrims from './pages/Scrims';
 import Contact from './pages/Contact';
+import Admin from './pages/Admin';
 import { LegalNotice, Privacy } from './pages/Legal';
 import Footer from './Footer';
 import { api, type Me, type NotifScope } from './api';
@@ -80,6 +81,7 @@ function Header() {
               {unread.equipe > 0 && <span className="dot" aria-label={tn(unread.equipe, '{n} notification non lue', '{n} notifications non lues')}>{unread.equipe}</span>}
             </NavLink>
           )}
+          {user?.isAdmin && <NavLink to="/admin" className="nav__admin">{t('Admin')}</NavLink>}
           {ready && (user ? (
             <NavLink to="/profil" className="nav__me">
               {user.avatarUrl ? <img src={user.avatarUrl} alt="" width={28} height={28} /> : null}
@@ -130,6 +132,7 @@ export default function App() {
           <Route path="/recrutement" element={<Recruitment />} />
           <Route path="/scrims" element={<Scrims />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="/mentions-legales" element={<LegalNotice />} />
           <Route path="/confidentialite" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />

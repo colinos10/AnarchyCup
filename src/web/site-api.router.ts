@@ -10,6 +10,7 @@ import * as scrims from '../services/scrim.service.js';
 import * as staff from '../services/staff.service.js';
 import { updateMyRank } from '../services/rank.service.js';
 import { hirezEnabled, syncRanks } from '../services/hirez.service.js';
+import * as adminService from '../services/admin.service.js';
 
 // ==========================================
 // 🌐 API du site (/api/site/...)
@@ -32,7 +33,8 @@ const wrap = (fn: (req: any, res: any) => Promise<unknown>) => (req: any, res: a
 
 siteApiRouter.get('/api/site/me', wrap(async (req, res) => {
   if (!req.siteUser) return res.json({ user: null });
-  res.json({ user: await getMyProfile(req.siteUser.id) });
+  const user = await getMyProfile(req.siteUser.id);
+  res.json({ user: { ...user, isAdmin: await adminService.isSiteAdmin(req.siteUser).catch(() => user.isAdmin) } });
 }));
 
 siteApiRouter.put('/api/site/me', requireLogin, wrap(async (req, res) => {
@@ -274,3 +276,59 @@ siteApiRouter.get('/api/site/tickets', requireLogin, wrap(async (req, res) => {
 siteApiRouter.post('/api/site/tickets', requireLogin, wrap(async (req, res) => {
   res.status(201).json(await staff.createTicket(req.siteUser!.id, req.body || {}));
 }));
+
+// ==========================================
+// 🛠️ Espace admin (mêmes actions que /ligue et le salon staff)
+// ==========================================
+import * as admin from '../services/admin.service.js';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function requireAdmin(req: any, res: any, next: any) {
+  if (!req.siteUser) return res.status(401).json({ error: 'Connecte-toi avec Discord pour faire ça.' });
+  admin.isSiteAdmin(req.siteUser).then((isAdmin) => {
+    if (!isAdmin) return res.status(403).json({ error: 'Réservé aux admins de la ligue.' });
+    if (req.params.id && /\/(ranks|tickets)\//.test(req.path) && !UUID.test(req.params.id)) return res.status(404).json({ error: 'Introuvable' });
+    req.adminUser = { profileId: req.siteUser.id, discordId: req.siteUser.discordId, name: req.siteUser.username } satisfies admin.AdminUser;
+    next();
+  }).catch((err) => { console.error('[ADMIN]', err); res.status(500).json({ error: 'Erreur interne, réessaie dans un instant.' }); });
+}
+const adminRoute = (fn: (req: any, res: any) => Promise<unknown>) => [requireAdmin, wrap(fn)];
+const ok = (res: any, extra: Record<string, unknown> = {}) => res.json({ ok: true, ...extra });
+const str = (v: unknown) => String(v ?? '');
+
+siteApiRouter.get('/api/site/admin/overview', ...adminRoute(async (_req, res) => res.json(await admin.overview())));
+siteApiRouter.post('/api/site/admin/season/status', ...adminRoute(async (req, res) => { await admin.adminSetStatus(req.adminUser, str(req.body?.status)); ok(res); }));
+siteApiRouter.post('/api/site/admin/season/new', ...adminRoute(async (req, res) => ok(res, { season: await admin.adminNewSeason(req.adminUser) })));
+siteApiRouter.post('/api/site/admin/season/divisions', ...adminRoute(async (req, res) => { await admin.adminDivisions(req.adminUser, Number(req.body?.count)); ok(res); }));
+siteApiRouter.post('/api/site/admin/season/place', ...adminRoute(async (req, res) => ok(res, await admin.adminPlace(req.adminUser, str(req.body?.tag), Number(req.body?.tier)))));
+siteApiRouter.post('/api/site/admin/season/schedule', ...adminRoute(async (req, res) => ok(res, await admin.adminSchedule(req.adminUser, req.body || {}))));
+siteApiRouter.post('/api/site/admin/season/schedule/delete', ...adminRoute(async (req, res) => ok(res, { deleted: await admin.adminDeleteSchedule(req.adminUser, Number(req.body?.tier)) })));
+siteApiRouter.post('/api/site/admin/season/milestone', ...adminRoute(async (req, res) => { await admin.adminMilestone(req.adminUser, req.body || {}); ok(res); }));
+siteApiRouter.post('/api/site/admin/ranks/sync', ...adminRoute(async (req, res) => ok(res, await admin.adminSyncRanks(req.adminUser))));
+
+siteApiRouter.get('/api/site/admin/matches', ...adminRoute(async (req, res) => res.json(await admin.adminMatches({
+  tier: Number(req.query.division) || undefined,
+  team: typeof req.query.equipe === 'string' && /^[A-Za-z0-9]{2,6}$/.test(req.query.equipe) ? req.query.equipe : undefined,
+  state: typeof req.query.etat === 'string' ? req.query.etat : undefined
+}))));
+siteApiRouter.post('/api/site/admin/matches/:id/result', ...adminRoute(async (req, res) => ok(res, { match: await admin.adminResult(req.adminUser, str(req.params.id), Number(req.body?.scoreA), Number(req.body?.scoreB)) })));
+siteApiRouter.post('/api/site/admin/matches/:id/forfeit', ...adminRoute(async (req, res) => ok(res, await admin.adminMatchForfeit(req.adminUser, str(req.params.id), str(req.body?.tag)))));
+siteApiRouter.post('/api/site/admin/matches/:id/reschedule', ...adminRoute(async (req, res) => { await admin.adminReschedule(req.adminUser, str(req.params.id), str(req.body?.date), str(req.body?.time)); ok(res); }));
+siteApiRouter.post('/api/site/admin/matches/:id/thread', ...adminRoute(async (req, res) => ok(res, { threadId: await admin.adminThread(req.adminUser, str(req.params.id)) })));
+
+siteApiRouter.get('/api/site/admin/teams', ...adminRoute(async (_req, res) => res.json(await admin.adminTeams())));
+siteApiRouter.post('/api/site/admin/teams/:tag/kick', ...adminRoute(async (req, res) => { await admin.adminKick(req.adminUser, str(req.params.tag), str(req.body?.player)); ok(res); }));
+siteApiRouter.post('/api/site/admin/teams/:tag/captain', ...adminRoute(async (req, res) => { await admin.adminCaptain(req.adminUser, str(req.params.tag), str(req.body?.player)); ok(res); }));
+siteApiRouter.post('/api/site/admin/teams/:tag/role', ...adminRoute(async (req, res) => { await admin.adminRole(req.adminUser, str(req.params.tag), str(req.body?.player), str(req.body?.role)); ok(res); }));
+siteApiRouter.post('/api/site/admin/teams/:tag/disband', ...adminRoute(async (req, res) => { await admin.adminDisband(req.adminUser, str(req.params.tag)); ok(res); }));
+
+siteApiRouter.get('/api/site/admin/ranks', ...adminRoute(async (_req, res) => res.json(await admin.pendingRanks())));
+siteApiRouter.post('/api/site/admin/ranks/:id/:decision', ...adminRoute(async (req, res) => {
+  if (!['valider', 'refuser'].includes(req.params.decision)) return res.status(404).json({ error: 'Action inconnue' });
+  await admin.adminDecideRank(req.adminUser, str(req.params.id), req.params.decision === 'valider');
+  ok(res);
+}));
+
+siteApiRouter.get('/api/site/admin/tickets', ...adminRoute(async (req, res) => res.json(await admin.adminTickets(req.query.etat === 'clos' ? 'closed' : 'open'))));
+siteApiRouter.post('/api/site/admin/tickets/:id/claim', ...adminRoute(async (req, res) => { await admin.adminClaimTicket(req.adminUser, str(req.params.id)); ok(res); }));
+siteApiRouter.post('/api/site/admin/tickets/:id/close', ...adminRoute(async (req, res) => { await admin.adminCloseTicket(req.adminUser, str(req.params.id), str(req.body?.resolution)); ok(res); }));

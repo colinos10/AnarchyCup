@@ -305,7 +305,7 @@ export const CATEGORIES: HelpCategory[] = [
     label: 'Admins : gérer une saison',
     emoji: '🗓️',
     adminOnly: true,
-    intro: 'Le déroulé d\'une saison, dans l\'ordre. Toutes ces commandes répondent en privé.',
+    intro: 'Le déroulé d\'une saison, dans l\'ordre. Toutes ces commandes répondent en privé. Tout se fait aussi sur le site, dans l\'espace admin (/admin, lien « Admin » en haut).',
     steps: [
       'Ouvrir les inscriptions : /ligue nouvelle-saison (ou /ligue statut Inscriptions ouvertes pour la toute première).',
       'Les équipes s\'inscrivent (Discord ou site). Suivre avec /ligue infos.',
@@ -355,7 +355,7 @@ export const CATEGORIES: HelpCategory[] = [
     intro: 'Mise en place du serveur et variables du conteneur.',
     steps: [
       'MATCH_CHANNEL_ID : salon où le bot crée les fils de match (obligatoire pour le jour de match).',
-      'LEAGUE_ADMIN_ROLE_ID : rôle mentionné quand une équipe rate son check-in.',
+      'LEAGUE_ADMIN_ROLE_ID : rôle des admins de la ligue. Il est mentionné quand une équipe rate son check-in et donne accès à l\'espace admin du site (comme la permission « Gérer le serveur »).',
       'CASTER_ROLE_ID : rôle qui voit les liens POV.',
       'RESULTS_CHANNEL_ID : salon où les résultats officiels sont annoncés.',
       'STAFF_CHANNEL_ID : salon où arrivent les demandes « Contacter le staff » du site (boutons « Je m\'en occupe » et « Clore »).',
