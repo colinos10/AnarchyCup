@@ -9,6 +9,7 @@ import { getCurrentSeason } from './league-matches.repository.js';
 const REGIONS = ['EU', 'NA', 'BR', 'LATAM', 'SEA', 'OCE', 'OTHER'] as const;
 
 export interface PublicPlayer {
+  id: string;
   name: string;
   role: string;
   isCaptain: boolean;
@@ -69,6 +70,7 @@ export async function listPublicTeams(tag?: string): Promise<PublicTeam[]> {
     players: roster.rows
       .filter((r) => r.team_id === t.id)
       .map((r) => ({
+        id: r.profile_id,
         name: r.paladins_ign || r.display_name || r.discord_username || 'Joueur',
         role: r.role,
         isCaptain: r.profile_id === t.captain_id,
@@ -80,6 +82,52 @@ export async function listPublicTeams(tag?: string): Promise<PublicTeam[]> {
         rankVerified: !!r.rank_verified_at
       }))
   }));
+}
+
+export interface PlayerPage {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  paladinsIgn: string | null;
+  region: string;
+  platform: string | null;
+  mainRole: string | null;
+  twitchUrl: string | null;
+  memberSince: string;
+  rank: string | null;
+  rankBest: string | null;
+  rankVerified: boolean;
+  rankSource: string | null;
+  rankTp: number | null;
+  team: { tag: string; name: string; logoUrl: string | null; role: string; isCaptain: boolean; isSubstitute: boolean } | null;
+  history: { season: number; tag: string; name: string; isSubstitute: boolean; current: boolean }[];
+}
+
+/** Fiche publique d'un joueur. Rien de privé : ni ID Discord, ni ID Paladins, ni capture de preuve. */
+export async function getPlayerPage(profileId: string): Promise<PlayerPage | null> {
+  const db = requireDb();
+  const season = await getCurrentSeason();
+  const p = (await db.query(
+    `select id, coalesce(paladins_ign, display_name, discord_username, 'Joueur') as name, avatar_url, paladins_ign, region, platform,
+            main_role, twitch_url, created_at, rank_current, rank_best, rank_verified_at, rank_source, rank_tp
+     from public.profiles where id = $1`, [profileId])).rows[0];
+  if (!p) return null;
+  const cur = (await db.query(
+    `select t.tag, t.name, t.logo_url, re.role, re.is_substitute, t.captain_id = re.profile_id as is_captain
+     from public.roster_entries re join public.teams t on t.id = re.team_id
+     where re.profile_id = $1 and re.season_id = $2 and re.left_at is null and t.disbanded_at is null limit 1`, [profileId, season.id])).rows[0];
+  const hist = (await db.query(
+    `select s.number, t.tag, t.name, re.is_substitute, (re.left_at is null and s.id = $2) as current
+     from public.roster_entries re join public.teams t on t.id = re.team_id join public.seasons s on s.id = re.season_id
+     where re.profile_id = $1 order by s.number desc, re.joined_at desc`, [profileId, season.id])).rows;
+  return {
+    id: p.id, name: p.name, avatarUrl: p.avatar_url, paladinsIgn: p.paladins_ign, region: p.region, platform: p.platform,
+    mainRole: p.main_role, twitchUrl: /^https:\/\/(www\.)?twitch\.tv\//.test(p.twitch_url || '') ? p.twitch_url : null,
+    memberSince: p.created_at, rank: p.rank_current, rankBest: p.rank_best, rankVerified: !!p.rank_verified_at,
+    rankSource: p.rank_source, rankTp: p.rank_tp,
+    team: cur ? { tag: cur.tag, name: cur.name, logoUrl: cur.logo_url, role: cur.role, isCaptain: !!cur.is_captain, isSubstitute: cur.is_substitute } : null,
+    history: hist.map((h) => ({ season: h.number, tag: h.tag, name: h.name, isSubstitute: h.is_substitute, current: !!h.current }))
+  };
 }
 
 export interface MyProfile {

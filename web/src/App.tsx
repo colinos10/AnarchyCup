@@ -5,6 +5,7 @@ import Matches from './pages/Matches';
 import Standings from './pages/Standings';
 import Teams from './pages/Teams';
 import TeamPage from './pages/TeamPage';
+import PlayerPage from './pages/PlayerPage';
 import Rules from './pages/Rules';
 import Profile from './pages/Profile';
 import MyTeam from './pages/MyTeam';
@@ -122,6 +123,7 @@ export default function App() {
           <Route path="/classement" element={<Standings />} />
           <Route path="/equipes" element={<Teams />} />
           <Route path="/equipes/:tag" element={<TeamPage />} />
+          <Route path="/joueurs/:id" element={<PlayerPage />} />
           <Route path="/reglement" element={<Rules />} />
           <Route path="/profil" element={<Profile />} />
           <Route path="/mon-equipe" element={<MyTeam />} />

@@ -29,10 +29,18 @@ export interface Season { id: string; number: number; name: string; status: stri
 export interface Division { id: string; tier: number; name: string; teamCount: number }
 
 export interface Player {
-  name: string; role: string; isCaptain: boolean; isSubstitute: boolean; avatarUrl: string | null; paladinsIgn: string | null; region: string;
+  id: string; name: string; role: string; isCaptain: boolean; isSubstitute: boolean; avatarUrl: string | null; paladinsIgn: string | null; region: string;
   rank: string | null; rankVerified: boolean;
 }
 export interface Team { tag: string; name: string; logoUrl: string | null; region: string; divisionTier: number | null; players: Player[] }
+
+export interface PlayerPage {
+  id: string; name: string; avatarUrl: string | null; paladinsIgn: string | null; region: string; platform: string | null;
+  mainRole: string | null; twitchUrl: string | null; memberSince: string;
+  rank: string | null; rankBest: string | null; rankVerified: boolean; rankSource: string | null; rankTp: number | null;
+  team: { tag: string; name: string; logoUrl: string | null; role: string; isCaptain: boolean; isSubstitute: boolean } | null;
+  history: { season: number; tag: string; name: string; isSubstitute: boolean; current: boolean }[];
+}
 
 export interface Me {
   discordId: string; username: string; avatarUrl: string | null; paladinsIgn: string | null; paladinsId: string | null;
@@ -113,6 +121,7 @@ export const api = {
   },
   teams: () => request<Team[]>('/api/site/teams'),
   team: (tag: string) => request<{ team: Team; matches: Match[] }>(`/api/site/teams/${encodeURIComponent(tag)}`),
+  player: (id: string) => request<{ player: PlayerPage; matches: Match[] }>(`/api/site/players/${encodeURIComponent(id)}`),
   me: () => request<{ user: Me | null }>('/api/site/me'),
   updateRank: (body: { rankCurrent: string | null; rankBest: string | null; rankProofUrl: string | null }) => request<{ user: Me }>('/api/site/me/rank', { method: 'PUT', body: JSON.stringify(body) }),
   updateMe: (body: Partial<Me>) => request<{ user: Me }>('/api/site/me', { method: 'PUT', body: JSON.stringify(body) }),

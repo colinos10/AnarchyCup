@@ -219,6 +219,18 @@ tr.zone--relegation td:first-child { box-shadow: inset 3px 0 0 var(--red); }
 .roster li:first-child { border-top: 0; }
 .roster img, .avatar-fallback { width: 36px; height: 36px; border-radius: 50%; }
 .avatar-fallback { display: inline-flex; align-items: center; justify-content: center; background: var(--night-2); color: var(--muted); font-weight: 700; }
+.roster__link { color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
+.roster__link:hover, .roster__link:focus-visible { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+.player-hero__avatar { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; flex: none; font-size: 2.4rem; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.facts dd .rank { margin-left: 0; }
+.two-col > div > .panel + .panel { margin-top: 24px; }
+.history { list-style: none; margin: 0; padding: 0; }
+.history li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.history li:first-child { border-top: 0; }
+.history a { display: inline-flex; align-items: center; gap: 8px; color: inherit; font-weight: 600; }
 .roster__name { font-weight: 600; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .roster__role { color: var(--muted); font-size: 0.9rem; }
 .captain { font-size: 0.75rem; font-weight: 700; color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); padding: 1px 6px; border-radius: 999px; }

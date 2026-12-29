@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { pool } from '../db/index.js';
 import { LeagueError } from '../db/league.repository.js';
-import { listPublicTeams, getMyProfile, updateMyProfile } from '../db/site.repository.js';
+import { listPublicTeams, getMyProfile, updateMyProfile, getPlayerPage } from '../db/site.repository.js';
 import { listMatches } from '../db/league-matches.repository.js';
 import { playerService } from '../services/player.service.js';
 import { requireLogin, requireSameOrigin } from './session.js';
@@ -63,6 +63,21 @@ siteApiRouter.get('/api/site/teams/:tag', wrap(async (req, res) => {
     teamB: m.teamB && { id: m.teamB.id, tag: m.teamB.tag, name: m.teamB.name }
   }));
   res.json({ team, matches });
+}));
+
+siteApiRouter.get('/api/site/players/:id', wrap(async (req, res) => {
+  const id = String(req.params.id);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return res.status(404).json({ error: 'Joueur introuvable' });
+  const player = await getPlayerPage(id);
+  if (!player) return res.status(404).json({ error: 'Joueur introuvable' });
+  const matches = player.team
+    ? (await listMatches({ teamTag: player.team.tag, limit: 100 })).map((m) => ({
+        ...m,
+        teamA: m.teamA && { id: m.teamA.id, tag: m.teamA.tag, name: m.teamA.name },
+        teamB: m.teamB && { id: m.teamB.id, tag: m.teamB.tag, name: m.teamB.name }
+      }))
+    : [];
+  res.json({ player, matches });
 }));
 
 // ==========================================

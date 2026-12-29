@@ -43,9 +43,9 @@ export default function TeamPage() {
           <h2 className="panel__title">{t('Roster')}</h2>
           <ul className="roster">
             {starters.map((p) => (
-              <li key={p.name}>
+              <li key={p.id}>
                 {p.avatarUrl ? <img src={p.avatarUrl} alt="" width={36} height={36} /> : <span className="avatar-fallback" aria-hidden>{p.name[0]}</span>}
-                <span className="roster__name">{p.name}{p.isCaptain && <span className="captain" title={t('Capitaine')}>{t('Capitaine')}</span>}<RankBadge rank={p.rank} verified={p.rankVerified} small /></span>
+                <span className="roster__name"><Link className="roster__link" to={`/joueurs/${p.id}`}>{p.name}</Link>{p.isCaptain && <span className="captain" title={t('Capitaine')}>{t('Capitaine')}</span>}<RankBadge rank={p.rank} verified={p.rankVerified} small /></span>
                 <span className="roster__role">
                   {ROLE_LABELS[p.role] ?? p.role}
                   {p.paladinsIgn && <a className="roster__stats" href={paladinsCatUrl(p.paladinsIgn)} target="_blank" rel="noopener noreferrer" title={t('Stats sur PaladinsCat')}>{t('Stats')}</a>}
@@ -58,9 +58,9 @@ export default function TeamPage() {
               <h3 className="roster__subs-title">{t('Remplaçants')}</h3>
               <ul className="roster">
                 {subs.map((p) => (
-                  <li key={p.name}>
+                  <li key={p.id}>
                     {p.avatarUrl ? <img src={p.avatarUrl} alt="" width={36} height={36} /> : <span className="avatar-fallback" aria-hidden>{p.name[0]}</span>}
-                    <span className="roster__name">{p.name}<RankBadge rank={p.rank} verified={p.rankVerified} small /></span>
+                    <span className="roster__name"><Link className="roster__link" to={`/joueurs/${p.id}`}>{p.name}</Link><RankBadge rank={p.rank} verified={p.rankVerified} small /></span>
                     <span className="roster__role">{ROLE_LABELS[p.role] ?? p.role}</span>
                   </li>
                 ))}
