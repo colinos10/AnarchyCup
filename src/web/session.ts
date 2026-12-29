@@ -29,7 +29,7 @@ declare global {
 }
 
 export function publicUrl(): string {
-  return (process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || process.env.OVERLAY_PORT || 3000}`).replace(/\/+$/, '');
+  return (process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || process.env.SERVER_PORT || process.env.OVERLAY_PORT || 3000}`).replace(/\/+$/, '');
 }
 
 function isHttps(): boolean {
@@ -116,7 +116,7 @@ export function requireLogin(req: Request, res: Response, next: NextFunction) {
 export function requireSameOrigin(req: Request, res: Response, next: NextFunction) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.headers.origin || (req.headers.referer ? new URL(req.headers.referer).origin : '');
-  const allowed = new Set([new URL(publicUrl()).origin, `http://localhost:${process.env.PORT || process.env.OVERLAY_PORT || 3000}`, 'http://localhost:5173']);
+  const allowed = new Set([new URL(publicUrl()).origin, `http://localhost:${process.env.PORT || process.env.SERVER_PORT || process.env.OVERLAY_PORT || 3000}`, 'http://localhost:5173']);
   if (!origin || !allowed.has(origin)) return res.status(403).json({ error: 'Origine de la requête refusée.' });
   next();
 }

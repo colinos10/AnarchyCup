@@ -16,7 +16,8 @@ import { apiLimiter, voteLimiter, streamLimiter } from '../middleware/rate-limit
 
 const app = express();
 // Sur ecloudserv, la plateforme impose le port via la variable PORT
-const PORT = parseInt(process.env.PORT || process.env.OVERLAY_PORT || '3000', 10);
+// PORT ou SERVER_PORT (port attribué par ecloudserv / Pterodactyl), sinon OVERLAY_PORT, sinon 3000
+const PORT = parseInt(process.env.PORT || process.env.SERVER_PORT || process.env.OVERLAY_PORT || '3000', 10);
 
 // ==========================================
 // 🌐 MIDDLEWARES
