@@ -32,7 +32,11 @@ try {
   // 1 bis. Construction du site de la ligue (web/ → web/dist)
   const vite = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
   if (existsSync(vite)) {
-    step('Construction du site (vite)…', [vite, 'build', '--config', 'web/vite.config.ts', '--logLevel', 'warn']);
+    step('Construction du site (vite)…', [vite, 'build', '--config', 'web/vite.config.ts', '--outDir', path.join(root, 'web', 'dist'), '--emptyOutDir', '--logLevel', 'warn']);
+    const builtIndex = path.join(root, 'web', 'dist', 'index.html');
+    console.log(existsSync(builtIndex) ? `✅ Site construit : ${builtIndex}` : `❌ Le site n'a pas été construit (${builtIndex} absent).`);
+  } else {
+    console.log('⚠️ Vite introuvable dans node_modules : le site ne sera pas construit (npm install incomplet ?).');
   }
 
   // 2. Mise à jour de la base (crée les nouvelles tables si besoin)

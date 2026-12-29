@@ -7,6 +7,7 @@ import { matchRouter } from './match.service.js';
 import { predictionRouter } from './prediction.service.js';
 import { leagueRouter } from './league-api.service.js';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
 import { authRouter } from '../web/auth.router.js';
 import { siteApiRouter } from '../web/site-api.router.js';
 import { loadSiteUser, purgeExpiredSessions } from '../web/session.js';
@@ -91,13 +92,20 @@ app.use(siteApiRouter);
 // Les overlays (/veto, /rosters, /match, /draft/caster…) sont déclarés avant
 // et restent prioritaires ; tout le reste affiche le site.
 // ==========================================
-const WEB_DIR = path.join(process.cwd(), 'web', 'dist');
-app.use(express.static(WEB_DIR, { index: false, maxAge: '1h' }));
+// On cherche le site à côté du code compilé (dist/services → ../../web/dist) puis dans le dossier courant
+const WEB_DIR_CANDIDATES = [
+  path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'dist'),
+  path.join(process.cwd(), 'web', 'dist')
+];
+function webDir(): string {
+  return WEB_DIR_CANDIDATES.find((d) => fs.existsSync(path.join(d, 'index.html'))) || WEB_DIR_CANDIDATES[0];
+}
+app.use((req, res, next) => express.static(webDir(), { index: false, maxAge: '1h' })(req, res, next));
 app.use((req, res, next) => {
   if (req.method !== 'GET' || req.path.startsWith('/api/') || req.path.startsWith('/auth/')) return next();
-  const indexFile = path.join(WEB_DIR, 'index.html');
+  const indexFile = path.join(webDir(), 'index.html');
   if (!fs.existsSync(indexFile)) {
-    return res.status(503).send('Le site n\'est pas encore construit (npm run build:web).');
+    return res.status(503).send('Le site n\'est pas encore construit : redémarre le bot et regarde l\'étape « Construction du site » dans la console.');
   }
   res.setHeader('Cache-Control', 'no-cache');
   res.sendFile(indexFile);
@@ -109,6 +117,8 @@ app.use((req, res, next) => {
 export function startOverlayServer(): void {
   app.listen(PORT, () => {
     console.log(`\x1b[32m[OBS / TWITCH] Serveur overlay & API actif sur le port ${PORT}\x1b[0m`);
+    const site = WEB_DIR_CANDIDATES.find((d) => fs.existsSync(path.join(d, 'index.html')));
+    console.log(site ? `\x1b[32m 🌐 Site de la ligue : ${site}\x1b[0m` : `\x1b[31m 🌐 Site de la ligue introuvable (cherché dans ${WEB_DIR_CANDIDATES.join(' et ')})\x1b[0m`);
     // L'adresse publique (PUBLIC_URL) si elle est connue : « localhost » ne marche que sur la machine du bot
     const base = (process.env.PUBLIC_URL || '').replace(/\/+$/, '') || `http://localhost:${PORT}`;
     if (!process.env.PUBLIC_URL) {
