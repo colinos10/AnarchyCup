@@ -29,6 +29,9 @@ let client: Client | null = null;
 export function setDiscordSyncClient(c: Client) {
   client = c;
 }
+export function discordClient(): Client | null {
+  return client;
+}
 
 async function getGuild(): Promise<Guild | null> {
   if (!client || !process.env.GUILD_ID) return null;

@@ -24,7 +24,18 @@ const wrap = (fn: (req: any, res: any) => Promise<unknown>) => (req: any, res: a
   });
 
 leagueRouter.get('/api/league/season', wrap(async (_req, res) => {
-  res.json({ season: await getCurrentSeason(), divisions: await listDivisions() });
+  const season = await getCurrentSeason();
+  const extra = await pool!.query(
+    `select s.milestone_label, s.milestone_at, s.max_teams,
+            (select count(*)::int from public.season_teams st join public.teams t on t.id = st.team_id
+             where st.season_id = s.id and t.disbanded_at is null) as team_count
+     from public.seasons s where s.id = $1`,
+    [season.id]
+  );
+  const e = extra.rows[0];
+  const milestone = e?.milestone_at && new Date(e.milestone_at).getTime() > Date.now() - 3_600_000
+    ? { label: e.milestone_label || 'Prochaine étape', at: e.milestone_at } : null;
+  res.json({ season, divisions: await listDivisions(), milestone, teamCount: e?.team_count ?? 0, maxTeams: e?.max_teams ?? null });
 }));
 
 leagueRouter.get('/api/league/standings', wrap(async (_req, res) => {

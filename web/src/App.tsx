@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { NavLink, Route, Routes, useLocation, Link } from 'react-router-dom';
-import { api, type Me } from './api';
 import Home from './pages/Home';
 import Matches from './pages/Matches';
 import Standings from './pages/Standings';
@@ -10,6 +9,11 @@ import Rules from './pages/Rules';
 import Profile from './pages/Profile';
 import MyTeam from './pages/MyTeam';
 import Recruitment from './pages/Recruitment';
+import Scrims from './pages/Scrims';
+import Contact from './pages/Contact';
+import { LegalNotice, Privacy } from './pages/Legal';
+import Footer from './Footer';
+import { api, type Me, type NotifScope } from './api';
 
 interface Session { user: Me | null; ready: boolean; setUser: (u: Me | null) => void }
 const SessionContext = createContext<Session>({ user: null, ready: false, setUser: () => {} });
@@ -23,18 +27,18 @@ function Header() {
   const { user, ready } = useSession();
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  const [unread, setUnread] = useState({ equipe: 0, recrutement: 0 });
+  const [unread, setUnread] = useState<Record<NotifScope, number>>({ equipe: 0, recrutement: 0, scrims: 0, contact: 0 });
   useEffect(() => setOpen(false), [location.pathname]);
   // Notifications non lues (invitations, scores à confirmer) : rafraîchies à chaque changement de page
   useEffect(() => {
-    if (!user) { setUnread({ equipe: 0, recrutement: 0 }); return; }
-    const here = location.pathname === '/mon-equipe' ? 'equipe' : location.pathname === '/recrutement' ? 'recrutement' : null;
+    if (!user) { setUnread({ equipe: 0, recrutement: 0, scrims: 0, contact: 0 }); return; }
+    const pages: Record<string, NotifScope> = { '/mon-equipe': 'equipe', '/recrutement': 'recrutement', '/scrims': 'scrims', '/contact': 'contact' };
+    const here = pages[location.pathname] ?? null;
     api.notifications().then(async (list) => {
       const unreadList = list.filter((n) => !n.read);
-      const counts = {
-        equipe: unreadList.filter((n) => n.type !== 'contact').length,
-        recrutement: unreadList.filter((n) => n.type === 'contact').length
-      };
+      const scopeOf = (t: string): NotifScope => (t === 'contact' ? 'recrutement' : t === 'scrim' ? 'scrims' : t === 'ticket' ? 'contact' : 'equipe');
+      const counts: Record<NotifScope, number> = { equipe: 0, recrutement: 0, scrims: 0, contact: 0 };
+      for (const n of unreadList) counts[scopeOf(n.type)]++;
       if (here && counts[here] > 0) {
         await api.readNotifications(here).catch(() => null);
         counts[here] = 0;
@@ -62,6 +66,10 @@ function Header() {
             Recrutement
             {unread.recrutement > 0 && <span className="dot" aria-label={`${unread.recrutement} réponse${unread.recrutement > 1 ? 's' : ''} à tes annonces`}>{unread.recrutement}</span>}
           </NavLink>
+          <NavLink to="/scrims" className="nav__team">
+            Scrims
+            {unread.scrims > 0 && <span className="dot" aria-label={`${unread.scrims} nouvelle${unread.scrims > 1 ? 's' : ''} sur tes scrims`}>{unread.scrims}</span>}
+          </NavLink>
           <NavLink to="/reglement">Règlement</NavLink>
           {user && (
             <NavLink to="/mon-equipe" className="nav__team">
@@ -73,6 +81,7 @@ function Header() {
             <NavLink to="/profil" className="nav__me">
               {user.avatarUrl ? <img src={user.avatarUrl} alt="" width={28} height={28} /> : null}
               <span>{user.username}</span>
+              {unread.contact > 0 && <span className="dot" aria-label="Réponse du staff à ta demande">{unread.contact}</span>}
             </NavLink>
           ) : (
             <a className="btn btn--discord" href={loginUrl(location.pathname)}>Se connecter avec Discord</a>
@@ -115,12 +124,14 @@ export default function App() {
           <Route path="/profil" element={<Profile />} />
           <Route path="/mon-equipe" element={<MyTeam />} />
           <Route path="/recrutement" element={<Recruitment />} />
+          <Route path="/scrims" element={<Scrims />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/mentions-legales" element={<LegalNotice />} />
+          <Route path="/confidentialite" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <footer className="footer">
-        <p>Anarchy Cup, ligue Paladins communautaire. Les horaires sont à l'heure de Paris.</p>
-      </footer>
+      <Footer />
     </SessionContext.Provider>
   );
 }

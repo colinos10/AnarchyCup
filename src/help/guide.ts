@@ -109,7 +109,8 @@ export const COMMANDS: Record<string, CommandHelp> = {
       'calendrier-supprimer : efface le calendrier d\'une division (sans résultat)',
       'forcer-resultat : impose un résultat officiel',
       'forfait : déclare une équipe forfait',
-      'fil : crée tout de suite le fil Discord d\'un match'
+      'fil : crée tout de suite le fil Discord d\'un match',
+      'echeance : compte à rebours de l\'accueil du site'
     ],
     tips: ['Toutes les réponses de /ligue ne sont visibles que par toi.']
   },
@@ -185,6 +186,13 @@ export const COMMANDS: Record<string, CommandHelp> = {
     summary: 'Déclare une équipe forfait : défaite 0-2 en Bo3, aucun point.',
     options: ['match* : le match', 'equipe* : le tag de l\'équipe forfait'],
     tips: ['Le bot avertit à partir de 2 forfaits dans la saison (exclusion prévue par le règlement, à appliquer par les admins).']
+  },
+  'ligue echeance': {
+    name: 'ligue echeance',
+    who: 'Admins',
+    summary: 'Affiche un compte à rebours sur l\'accueil du site (ex. « Début du seeding »). Sans échéance, l\'accueil compte jusqu\'au prochain match.',
+    options: ['libelle : ce qui commence', 'date : AAAA-MM-JJ', 'heure : heure de Paris', 'effacer : retire le compte à rebours'],
+    example: '/ligue echeance libelle:Début du seeding date:2027-02-06 heure:14:00'
   },
   'ligue fil': {
     name: 'ligue fil',
@@ -300,7 +308,7 @@ export const CATEGORIES: HelpCategory[] = [
       'Après la phase de division : /ligue statut Playoffs, puis Barrages. Le bot ne crée pas encore ces matchs : pour l\'instant, ils s\'organisent à la main.',
       'Fin de saison : /ligue statut Terminée, puis /ligue nouvelle-saison.'
     ],
-    commands: ['ligue infos', 'ligue statut', 'ligue nouvelle-saison', 'ligue divisions', 'ligue placer', 'ligue calendrier', 'ligue calendrier-supprimer']
+    commands: ['ligue echeance', 'ligue infos', 'ligue statut', 'ligue nouvelle-saison', 'ligue divisions', 'ligue placer', 'ligue calendrier', 'ligue calendrier-supprimer']
   },
   {
     id: 'litiges',
@@ -341,6 +349,7 @@ export const CATEGORIES: HelpCategory[] = [
       'LEAGUE_ADMIN_ROLE_ID : rôle mentionné quand une équipe rate son check-in.',
       'CASTER_ROLE_ID : rôle qui voit les liens POV.',
       'RESULTS_CHANNEL_ID : salon où les résultats officiels sont annoncés.',
+      'STAFF_CHANNEL_ID : salon où arrivent les demandes « Contacter le staff » du site (boutons « Je m\'en occupe » et « Clore »).',
       'Après un changement de variable : redémarrer le conteneur.'
     ],
     commands: ['send-rules', 'stats-setup']

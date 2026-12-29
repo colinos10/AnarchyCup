@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Match, Team, TeamRef } from './api';
 import { fmtShort, fmtTime, isFinished, MATCH_STATUS } from './format';
@@ -82,4 +83,29 @@ export function rosterOf(team: Team) {
     starters: team.players.filter((p) => !p.isSubstitute).sort((a, b) => Number(b.isCaptain) - Number(a.isCaptain)),
     subs: team.players.filter((p) => p.isSubstitute)
   };
+}
+
+/** Compte à rebours (jours, heures, minutes, secondes) jusqu'à une date. */
+export function Countdown({ to }: { to: string }) {
+  const target = new Date(to).getTime();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = Math.max(0, target - now);
+  const parts = [
+    { n: Math.floor(left / 86_400_000), l: 'jours' },
+    { n: Math.floor(left / 3_600_000) % 24, l: 'heures' },
+    { n: Math.floor(left / 60_000) % 60, l: 'min' },
+    { n: Math.floor(left / 1000) % 60, l: 's' }
+  ];
+  if (left === 0) return <p className="countdown__now">C'est parti !</p>;
+  return (
+    <ol className="countdown" aria-label={`Dans ${parts[0].n} jours, ${parts[1].n} heures et ${parts[2].n} minutes`}>
+      {parts.map((p) => (
+        <li key={p.l} aria-hidden="true"><span>{String(p.n).padStart(2, '0')}</span>{p.l}</li>
+      ))}
+    </ol>
+  );
 }

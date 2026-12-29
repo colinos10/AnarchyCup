@@ -1,8 +1,9 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, type Match } from '../api';
+import { api, type Match, type Division } from '../api';
 import { useAsync } from '../hooks';
 import { fmtDay, fmtTime, isFinished, SEASON_STATUS, signed } from '../format';
-import { MatchRow, roundLabel, Loading } from '../components';
+import { MatchRow, roundLabel, Loading, Countdown } from '../components';
+import { DISCORD_INVITE } from '../site-config';
 import { useSession, loginUrl } from '../App';
 
 function Versus({ match }: { match: Match }) {
@@ -39,6 +40,20 @@ function Versus({ match }: { match: Match }) {
   );
 }
 
+function divisionText(d: Division, all: Division[]) {
+  if (all.length === 1) return 'Toutes les équipes dans une même division. Les 4 premiers vont en playoffs.';
+  const lowest = Math.max(...all.map((x) => x.tier));
+  if (d.tier === 1) return 'Le titre se joue ici. Les 4 premiers vont en playoffs, le bas du classement défend sa place en barrages.';
+  if (d.tier === lowest) return 'Le point de départ. Chaque victoire rapproche de la division du dessus.';
+  return 'Les mieux classés visent la montée, les derniers défendent leur place.';
+}
+
+const POINTS = [
+  { title: 'Une saison en divisions', text: 'Matchs de placement, puis chaque équipe affronte toute sa division en Bo3. Playoffs et barrages pour finir la saison.' },
+  { title: 'Ouverte à tous', text: 'Inscription gratuite avec ton compte Discord. Pas encore d\'équipe ? Le recrutement est là pour ça.' },
+  { title: 'Le jour du match, rien à gérer', text: 'Fil privé, check-in, tirage des cartes et des bans, liens POV pour les casters : le bot s\'en charge.' }
+];
+
 export default function Home() {
   const { user } = useSession();
   const [params] = useSearchParams();
@@ -47,10 +62,19 @@ export default function Home() {
   const results = useAsync(() => api.matches({ statut: 'termines' }));
   const standings = useAsync(() => api.standings());
 
-  const next = upcoming.data?.[0];
+  const next = upcoming.data?.find((m) => m.scheduledAt && new Date(m.scheduledAt).getTime() > Date.now() - 3 * 3_600_000);
   const last = results.data ? results.data[results.data.length - 1] : undefined;
   const featured = next ?? last;
   const d1 = standings.data?.[0];
+  const info = season.data;
+  const divisions = info?.divisions ?? [];
+
+  // Compte à rebours : l'échéance fixée par les admins, sinon le prochain match
+  const countdown = info?.milestone
+    ? { label: info.milestone.label, at: info.milestone.at }
+    : next?.scheduledAt && next.teamA && next.teamB
+      ? { label: `Prochain match : ${next.teamA.tag} contre ${next.teamB.tag}`, at: next.scheduledAt }
+      : null;
 
   return (
     <>
@@ -58,19 +82,49 @@ export default function Home() {
         <p className="banner banner--error" role="alert">La connexion avec Discord a échoué. Réessaie dans un instant.</p>
       )}
 
-      {featured ? <Versus match={featured} /> : (
-        <section className="versus versus--empty">
-          <div className="versus__bg" aria-hidden />
-          <div className="versus__inner">
-            <h1 className="versus__headline">Anarchy Cup</h1>
-            <p className="versus__when">
-              {season.data ? `${season.data.season.name} : ${SEASON_STATUS[season.data.season.status] ?? season.data.season.status}.` : 'Ligue Paladins communautaire.'}
-              {' '}Le calendrier s'affichera ici dès qu'il sera publié.
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="hero__inner">
+          <div className="hero__text">
+            {info && (
+              <p className="hero__season">
+                {info.season.name} · {SEASON_STATUS[info.season.status] ?? info.season.status}
+              </p>
+            )}
+            <h1 id="hero-title" className="hero__title">La ligue Paladins qui se joue à ton niveau.</h1>
+            <p className="hero__lede">
+              Des divisions, une vraie saison, des playoffs. Inscris ton équipe ou trouve-en une : le jour du match, le bot s'occupe du reste.
             </p>
-            {!user && <a className="btn btn--discord" href={loginUrl('/profil')}>Créer mon profil joueur</a>}
+            <div className="hero__actions">
+              {user ? (
+                user.team
+                  ? <Link className="btn btn--primary" to="/mon-equipe">Mon équipe</Link>
+                  : <Link className="btn btn--primary" to="/mon-equipe">Créer ou rejoindre une équipe</Link>
+              ) : (
+                <a className="btn btn--discord" href={loginUrl('/profil')}>Se connecter avec Discord</a>
+              )}
+              <Link className="btn btn--ghost" to="/matchs">Voir les matchs</Link>
+            </div>
+            {info && (
+              <dl className="hero__stats">
+                <div><dt>Équipes inscrites</dt><dd>{info.teamCount}{info.maxTeams ? <small> / {info.maxTeams}</small> : null}</dd></div>
+                <div><dt>Divisions</dt><dd>{divisions.length || '–'}</dd></div>
+              </dl>
+            )}
           </div>
-        </section>
-      )}
+          <div className="hero__side">
+            <img className="hero__trophy" src="/trophy.png" alt="" width={154} height={268} />
+            {countdown && (
+              <div className="countdown-card">
+                <p className="countdown-card__label">{countdown.label}</p>
+                <Countdown to={countdown.at} />
+                <p className="countdown-card__date">{fmtDay(countdown.at)}, {fmtTime(countdown.at)}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {featured && <Versus match={featured} />}
 
       <div className="page home-grid">
         <section className="panel">
@@ -78,9 +132,9 @@ export default function Home() {
             <h2>Prochains matchs</h2>
             <Link to="/matchs">Tout le calendrier</Link>
           </header>
-          {upcoming.loading ? <Loading /> : upcoming.data && upcoming.data.length > 1 ? (
+          {upcoming.loading ? <Loading /> : upcoming.data && upcoming.data.filter((m) => m !== next).length ? (
             <ul className="matches">
-              {upcoming.data.slice(1, 7).map((m) => <MatchRow key={m.id} match={m} highlight={user?.team?.tag} />)}
+              {upcoming.data.filter((m) => m !== next).slice(0, 6).map((m) => <MatchRow key={m.id} match={m} highlight={user?.team?.tag} />)}
             </ul>
           ) : <p className="muted">Pas d'autre match programmé pour l'instant.</p>}
 
@@ -112,20 +166,54 @@ export default function Home() {
               ))}
             </ol>
           ) : <p className="muted">Le classement apparaîtra avec les premiers résultats.</p>}
-
-          {season.data && (
-            <p className="season-status">
-              {season.data.season.name} : <strong>{SEASON_STATUS[season.data.season.status] ?? season.data.season.status}</strong>
-            </p>
-          )}
-          {!user && (
-            <div className="cta-box">
-              <p>Joueur ou capitaine ? Connecte-toi pour remplir ton profil Paladins et rejoindre une équipe.</p>
-              <a className="btn btn--discord" href={loginUrl('/profil')}>Se connecter avec Discord</a>
-            </div>
-          )}
         </aside>
       </div>
+
+      <section className="page about" aria-labelledby="about-title">
+        <h2 id="about-title" className="section-heading">Comment ça marche</h2>
+        <ul className="about__points">
+          {POINTS.map((p) => (
+            <li key={p.title}>
+              <h3>{p.title}</h3>
+              <p>{p.text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {divisions.length > 0 && (
+        <section className="page divisions" aria-labelledby="divisions-title">
+          <h2 id="divisions-title" className="section-heading">Les divisions de la saison</h2>
+          <ul className="divisions__list">
+            {divisions.map((d) => (
+              <li key={d.id} className={`division-card division-card--${Math.min(d.tier, 3)}`}>
+                <span className="division-card__tier" aria-hidden="true">D{d.tier}</span>
+                <h3>{d.name}</h3>
+                <p>{divisionText(d, divisions)}</p>
+                <Link to={`/classement`}>{d.teamCount} équipe{d.teamCount > 1 ? 's' : ''} · voir le classement</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="page">
+        <div className="cta-band">
+          <div>
+            <h2>Ton équipe a sa place dans la saison.</h2>
+            <p>{user?.team?.isCaptain
+              ? 'Prépare tes matchs : propose un scrim à une autre équipe ou complète ton roster.'
+              : 'Connecte-toi, crée ton équipe ou rejoins-en une, et retrouve toute la communauté sur Discord.'}</p>
+          </div>
+          <div className="cta-band__actions">
+            {user?.team?.isCaptain
+              ? <Link className="btn btn--primary" to="/scrims">Proposer un scrim</Link>
+              : user ? <Link className="btn btn--primary" to="/recrutement">Trouver une équipe</Link>
+                : <a className="btn btn--discord" href={loginUrl('/profil')}>Se connecter avec Discord</a>}
+            <a className="btn btn--ghost" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">Rejoindre le Discord</a>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

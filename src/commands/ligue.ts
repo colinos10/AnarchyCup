@@ -13,7 +13,7 @@ import {
   generateDivisionSchedule, deleteDivisionSchedule, listMatches, adminSetResult, adminForfeit, divisionTeams,
   type SeasonStatus
 } from '../db/league-matches.repository.js';
-import { isValidDate, isValidTime, weekday, formatParis } from '../league/time.js';
+import { isValidDate, isValidTime, weekday, formatParis, parisToDate } from '../league/time.js';
 import { matchLabel, matchLine } from '../league/format.js';
 import { ensureLeagueDb, errorMessage } from '../league/discord-helpers.js';
 import { LoggerService } from '../services/logger.js';
@@ -77,6 +77,13 @@ export const data = new SlashCommandBuilder()
     s.setName('forfait').setDescription('Déclare une équipe forfait pour un match')
       .addStringOption((o) => o.setName('match').setDescription('Le match').setRequired(true).setAutocomplete(true))
       .addStringOption((o) => o.setName('equipe').setDescription('Tag de l\'équipe forfait').setRequired(true).setAutocomplete(true))
+  )
+  .addSubcommand((s) =>
+    s.setName('echeance').setDescription('Compte à rebours de l\'accueil du site (ex. « Début du seeding »)')
+      .addStringOption((o) => o.setName('libelle').setDescription('Ce qui commence, ex : Début du seeding').setRequired(false).setMaxLength(60))
+      .addStringOption((o) => o.setName('date').setDescription('Date, ex : 2027-02-06').setRequired(false))
+      .addStringOption((o) => o.setName('heure').setDescription('Heure de Paris, ex : 14:00').setRequired(false))
+      .addBooleanOption((o) => o.setName('effacer').setDescription('Retirer le compte à rebours').setRequired(false))
   )
   .addSubcommand((s) =>
     s.setName('fil').setDescription('Crée tout de suite le fil Discord d\'un match (sinon : 24 h avant)')
@@ -164,6 +171,26 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         );
         await interaction.editReply(`✅ Résultat officiel enregistré : ${matchLine(match)}`);
         LoggerService.info(`Résultat forcé ${match.shortId} ${match.scoreA}-${match.scoreB} (par ${interaction.user.tag})`, 'LIGUE');
+        return;
+      }
+
+      case 'echeance': {
+        const season = await getCurrentSeason();
+        if (interaction.options.getBoolean('effacer')) {
+          await pool!.query(`update public.seasons set milestone_label = null, milestone_at = null where id = $1`, [season.id]);
+          await interaction.editReply('✅ Compte à rebours retiré de l\'accueil.');
+          return;
+        }
+        const label = interaction.options.getString('libelle')?.trim();
+        const date = interaction.options.getString('date')?.trim() || '';
+        const time = interaction.options.getString('heure')?.trim() || '';
+        if (!label || !isValidDate(date) || !isValidTime(time)) {
+          await interaction.editReply('❌ Donne un libellé, une date (2027-02-06) et une heure de Paris (14:00). Ou `effacer:True` pour le retirer.');
+          return;
+        }
+        const at = parisToDate(date, time);
+        await pool!.query(`update public.seasons set milestone_label = $2, milestone_at = $3 where id = $1`, [season.id, label, at]);
+        await interaction.editReply(`✅ Accueil du site : « ${label} » dans un compte à rebours jusqu'au <t:${Math.floor(at.getTime() / 1000)}:F>.`);
         return;
       }
 

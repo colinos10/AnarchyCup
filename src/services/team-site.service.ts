@@ -413,8 +413,11 @@ export async function listNotifications(profileId: string) {
   return res.rows.map((r) => ({ id: r.id, type: r.type, payload: r.payload, read: !!r.read_at, createdAt: r.created_at }));
 }
 
-/** scope 'recrutement' = réponses aux annonces ; 'equipe' = tout le reste. */
+/** scope : 'recrutement' (réponses aux annonces), 'scrims', 'contact' (tickets), 'equipe' (le reste). */
 export async function markNotificationsRead(profileId: string, scope?: string): Promise<void> {
-  const filter = scope === 'recrutement' ? `and type = 'contact'` : scope === 'equipe' ? `and type <> 'contact'` : '';
+  const filter = scope === 'recrutement' ? `and type = 'contact'`
+    : scope === 'scrims' ? `and type = 'scrim'`
+    : scope === 'contact' ? `and type = 'ticket'`
+    : scope === 'equipe' ? `and type not in ('contact', 'scrim', 'ticket')` : '';
   await requireDb().query(`update public.notifications set read_at = now() where profile_id = $1 and read_at is null ${filter}`, [profileId]);
 }

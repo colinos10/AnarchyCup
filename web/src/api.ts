@@ -65,6 +65,24 @@ export interface RecruitPost {
 }
 export interface PostFilters { type?: string; role?: string; region?: string; division?: string; q?: string }
 
+export interface SeasonInfo {
+  season: Season; divisions: Division[];
+  milestone: { label: string; at: string } | null;
+  teamCount: number; maxTeams: number | null;
+}
+export interface Scrim {
+  id: string; scheduledAt: string; bestOf: number; note: string | null; status: 'open' | 'booked';
+  divisionTier: number | null;
+  team: { tag: string; name: string; logoUrl: string | null };
+  opponent: { tag: string; name: string; logoUrl: string | null } | null;
+  mine: boolean; involved: boolean; canAccept: boolean; canCancel: boolean;
+}
+export interface Ticket {
+  id: string; shortId: string; category: string; subject: string; message: string; status: 'open' | 'resolved' | 'closed';
+  claimedBy: string | null; resolution: string | null; createdAt: string; resolvedAt: string | null;
+}
+export type NotifScope = 'equipe' | 'recrutement' | 'scrims' | 'contact';
+
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
@@ -81,7 +99,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  season: () => request<{ season: Season; divisions: Division[] }>('/api/league/season'),
+  season: () => request<SeasonInfo>('/api/league/season'),
   standings: () => request<DivisionStandings[]>('/api/league/standings'),
   matches: (q: { division?: number; equipe?: string; statut?: 'a-venir' | 'termines' } = {}) => {
     const p = new URLSearchParams();
@@ -111,7 +129,7 @@ export const api = {
   answerReport: (reportId: string, accept: boolean, reason?: string) =>
     request(`/api/site/reports/${reportId}/${accept ? 'confirmer' : 'contester'}`, { method: 'POST', body: JSON.stringify({ reason }) }),
   notifications: () => request<Notification[]>('/api/site/notifications'),
-  readNotifications: (scope: 'equipe' | 'recrutement') => request('/api/site/notifications/read', { method: 'POST', body: JSON.stringify({ scope }) }),
+  readNotifications: (scope: NotifScope) => request('/api/site/notifications/read', { method: 'POST', body: JSON.stringify({ scope }) }),
   posts: (f: PostFilters) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(f)) if (v) p.set(k, v);
@@ -121,5 +139,11 @@ export const api = {
   closePost: (id: string) => request(`/api/site/recrutement/${id}/fermer`, { method: 'POST', body: '{}' }),
   contactPost: (id: string, message: string) => request(`/api/site/recrutement/${id}/contacter`, { method: 'POST', body: JSON.stringify({ message }) }),
   inviteFromPost: (id: string) => request(`/api/site/recrutement/${id}/inviter`, { method: 'POST', body: '{}' }),
+  scrims: (division?: string) => request<Scrim[]>(`/api/site/scrims${division ? `?division=${division}` : ''}`),
+  createScrim: (body: { date: string; time: string; bestOf: number; note?: string }) => request<{ id: string }>('/api/site/scrims', { method: 'POST', body: JSON.stringify(body) }),
+  acceptScrim: (id: string) => request(`/api/site/scrims/${id}/accepter`, { method: 'POST', body: '{}' }),
+  cancelScrim: (id: string) => request(`/api/site/scrims/${id}/annuler`, { method: 'POST', body: '{}' }),
+  tickets: () => request<{ categories: Record<string, string>; tickets: Ticket[] }>('/api/site/tickets'),
+  createTicket: (body: { category: string; subject: string; message: string; matchId?: string }) => request<{ id: string }>('/api/site/tickets', { method: 'POST', body: JSON.stringify(body) }),
   logout: () => request<{ success: boolean }>('/auth/logout', { method: 'POST' })
 };

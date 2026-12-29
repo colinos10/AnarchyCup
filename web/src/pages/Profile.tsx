@@ -68,6 +68,7 @@ export default function Profile() {
               ? <>Joue pour <Link to={`/equipes/${user.team.tag}`}><strong>{user.team.tag}</strong> {user.team.name}</Link>{user.team.isCaptain ? ', capitaine' : ''}.</>
               : <>Pas encore dans une équipe. <Link to="/mon-equipe">Créer ou rejoindre une équipe</Link></>}
           </p>
+          <p className="muted small"><Link to="/contact">Contacter le staff et suivre tes demandes</Link></p>
         </div>
       </header>
 

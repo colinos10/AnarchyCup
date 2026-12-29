@@ -6,6 +6,8 @@ import { listMatches } from '../db/league-matches.repository.js';
 import { playerService } from '../services/player.service.js';
 import { requireLogin, requireSameOrigin } from './session.js';
 import * as recruitment from '../services/recruitment.service.js';
+import * as scrims from '../services/scrim.service.js';
+import * as staff from '../services/staff.service.js';
 
 // ==========================================
 // 🌐 API du site (/api/site/...)
@@ -216,4 +218,36 @@ siteApiRouter.post('/api/site/recrutement/:id/contacter', requireLogin, wrap(asy
 siteApiRouter.post('/api/site/recrutement/:id/inviter', requireLogin, wrap(async (req, res) => {
   await recruitment.inviteFromPost(req.siteUser!.id, String(req.params.id));
   res.json({ success: true });
+}));
+
+// ------------------------------------------
+// Scrims
+// ------------------------------------------
+siteApiRouter.get('/api/site/scrims', wrap(async (req, res) => {
+  res.json(await scrims.listScrims({ division: req.query.division ? String(req.query.division) : undefined }, req.siteUser?.id));
+}));
+
+siteApiRouter.post('/api/site/scrims', requireLogin, wrap(async (req, res) => {
+  res.status(201).json(await scrims.createScrim(req.siteUser!.id, req.body || {}));
+}));
+
+siteApiRouter.post('/api/site/scrims/:id/accepter', requireLogin, wrap(async (req, res) => {
+  await scrims.acceptScrim(req.siteUser!.id, String(req.params.id));
+  res.json({ success: true });
+}));
+
+siteApiRouter.post('/api/site/scrims/:id/annuler', requireLogin, wrap(async (req, res) => {
+  await scrims.cancelScrim(req.siteUser!.id, String(req.params.id));
+  res.json({ success: true });
+}));
+
+// ------------------------------------------
+// Contacter le staff
+// ------------------------------------------
+siteApiRouter.get('/api/site/tickets', requireLogin, wrap(async (req, res) => {
+  res.json({ categories: staff.TICKET_CATEGORIES, tickets: await staff.listMyTickets(req.siteUser!.id) });
+}));
+
+siteApiRouter.post('/api/site/tickets', requireLogin, wrap(async (req, res) => {
+  res.status(201).json(await staff.createTicket(req.siteUser!.id, req.body || {}));
 }));

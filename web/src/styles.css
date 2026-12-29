@@ -259,7 +259,7 @@ tr.zone--relegation td:first-child { box-shadow: inset 3px 0 0 var(--red); }
 .prose li { margin: 6px 0; }
 
 .footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
-.footer p { max-width: var(--wrap); margin: 0 auto; padding: 20px; }
+.footer p { margin: 0; }
 
 /* ---------- Mon équipe ---------- */
 .narrow-wide { max-width: 860px; }
@@ -366,4 +366,113 @@ img.round { border-radius: 50%; }
 @media (max-width: 720px) {
   .form__row--3 { grid-template-columns: 1fr; }
   .page-head .btn { width: 100%; text-align: center; }
+}
+
+/* ---------- Accueil : en-tête de la ligue ---------- */
+.hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(60% 80% at 85% 30%, color-mix(in srgb, var(--blue) 22%, transparent), transparent 70%),
+    radial-gradient(40% 60% at 10% 100%, color-mix(in srgb, var(--gold) 8%, transparent), transparent 70%),
+    var(--night); }
+.hero__inner { max-width: var(--wrap); margin: 0 auto; padding: 56px 20px 48px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); gap: 32px 48px; align-items: center; }
+.hero__season { display: inline-block; margin: 0 0 16px; padding: 4px 12px; border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); border-radius: 999px; color: var(--gold); font-weight: 600; font-size: 0.9rem; }
+.hero__title { font: 700 clamp(3rem, 7vw, 5.2rem)/0.9 var(--display); margin: 0; max-width: 14ch; text-wrap: balance; }
+.hero__lede { margin: 18px 0 0; max-width: 52ch; color: color-mix(in srgb, var(--text) 82%, transparent); font-size: 1.1rem; }
+.hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.hero__stats { display: flex; gap: 32px; margin: 28px 0 0; }
+.hero__stats div { display: flex; flex-direction: column-reverse; }
+.hero__stats dt { color: var(--muted); font-size: 0.9rem; }
+.hero__stats dd { margin: 0; font: 600 2.4rem/1 var(--display); }
+.hero__stats small { font-size: 1.3rem; color: var(--muted); }
+.hero__side { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.hero__trophy { width: clamp(110px, 14vw, 154px); height: auto; filter: drop-shadow(0 10px 40px color-mix(in srgb, var(--blue) 45%, transparent)); }
+.countdown-card { width: 100%; max-width: 340px; padding: 16px 18px; background: color-mix(in srgb, var(--panel) 85%, transparent); border: 1px solid var(--line); border-radius: var(--radius-m); text-align: center; }
+.countdown-card__label { margin: 0 0 10px; font-weight: 600; }
+.countdown-card__date { margin: 10px 0 0; color: var(--muted); font-size: 0.9rem; }
+.countdown { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 0; }
+.countdown li { display: flex; flex-direction: column; align-items: center; padding: 6px 0; background: var(--night); border-radius: var(--radius-s); color: var(--muted); font-size: 0.75rem; }
+.countdown span { font: 600 2.2rem/1 var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
+.countdown__now { margin: 0; font: 600 1.8rem var(--display); color: var(--gold); }
+
+/* ---------- Accueil : présentation, divisions, appel à l'action ---------- */
+.section-heading { font: 600 2.4rem/1 var(--display); margin: 0 0 20px; }
+.about { padding-top: 8px; padding-bottom: 8px; }
+.about__points { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.about__points li { padding: 20px; border-top: 3px solid var(--gold); background: var(--panel); border-radius: 0 0 var(--radius-m) var(--radius-m); }
+.about__points h3 { margin: 0 0 6px; font: 600 1.5rem/1.05 var(--display); }
+.about__points p { margin: 0; color: color-mix(in srgb, var(--text) 80%, transparent); }
+.divisions__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.division-card { position: relative; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
+.division-card__tier { position: absolute; right: 14px; top: 2px; font: 700 4.5rem/1 var(--display); opacity: 0.14; }
+.division-card--1 { border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.division-card--1 .division-card__tier { color: var(--gold); opacity: 0.3; }
+.division-card--2 .division-card__tier { color: var(--blue); opacity: 0.3; }
+.division-card h3 { margin: 0 0 6px; font: 600 1.7rem/1 var(--display); }
+.division-card p { margin: 0 0 12px; color: color-mix(in srgb, var(--text) 80%, transparent); max-width: 34ch; }
+.division-card a { font-weight: 600; font-size: 0.9rem; color: var(--muted); }
+.cta-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; padding: 28px; border-radius: var(--radius-m);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--blue) 22%, var(--panel)), var(--panel) 60%); border: 1px solid var(--line); }
+.cta-band h2 { margin: 0 0 6px; font: 600 2.2rem/1 var(--display); }
+.cta-band p { margin: 0; max-width: 56ch; color: color-mix(in srgb, var(--text) 82%, transparent); }
+.cta-band__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---------- Pied de page ---------- */
+.footer__inner { max-width: var(--wrap); margin: 0 auto; padding: 36px 20px 20px; display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 24px; }
+.footer__logo { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); font: 600 1.6rem/1 var(--display); }
+.footer__logo img { height: 30px; width: auto; }
+.footer .gold { color: var(--gold); }
+.footer__brand p { margin: 10px 0 0; max-width: 32ch; padding: 0; }
+.footer__col h2 { margin: 0 0 10px; font: 600 1.2rem/1 var(--display); color: var(--text); }
+.footer__col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.footer__col a { text-decoration: none; }
+.footer__col a:hover { color: var(--gold); }
+.footer p.footer__disclaimer { max-width: var(--wrap); margin: 0 auto; padding: 14px 20px 24px; border-top: 1px solid var(--line); font-size: 0.8rem; }
+
+/* ---------- Scrims ---------- */
+.scrims { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 10px; }
+.scrim { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto auto; align-items: center; gap: 10px 20px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); }
+.scrim--booked { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.scrim__when { display: flex; flex-direction: column; }
+.scrim__day { color: var(--muted); font-size: 0.9rem; }
+.scrim__time { font: 600 1.8rem/1 var(--display); color: var(--gold); }
+.scrim__teams { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; }
+.scrim__team { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; min-width: 0; }
+.scrim__team a { text-decoration: none; }
+.scrim__vs, .scrim__open { color: var(--muted); }
+.scrim__meta { display: flex; gap: 8px; color: var(--muted); font-size: 0.9rem; }
+.scrim__booked { color: var(--ok); font-weight: 600; }
+.scrim__note { grid-column: 2 / -1; margin: 0; color: color-mix(in srgb, var(--text) 80%, transparent); }
+.scrim__actions { display: flex; gap: 8px; justify-self: end; }
+.scrim .post__ok, .scrim .form__status--error { grid-column: 1 / -1; margin: 0; }
+
+/* ---------- Contacter le staff ---------- */
+.contact-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.tickets-title { margin-top: 36px; }
+.tickets { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ticket { padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: var(--radius-m); }
+.ticket--resolved, .ticket--closed { border-left-color: var(--ok); }
+.ticket__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.ticket__head h3 { margin: 0; font: 600 1.4rem/1.1 var(--display); }
+.ticket__status { font-weight: 600; font-size: 0.85rem; color: var(--gold); white-space: nowrap; }
+.ticket--resolved .ticket__status, .ticket--closed .ticket__status { color: var(--ok); }
+.ticket__meta { margin: 2px 0 8px; color: var(--muted); font-size: 0.85rem; }
+.ticket__msg { margin: 0; white-space: pre-line; }
+.ticket__answer { margin: 10px 0 0; padding: 10px 12px; background: var(--night); border-radius: var(--radius-s); }
+.form textarea { width: 100%; }
+
+@media (max-width: 860px) {
+  .hero__inner { grid-template-columns: 1fr; padding: 36px 16px 32px; }
+  .hero__side { flex-direction: row; justify-content: flex-start; align-items: center; }
+  .hero__trophy { width: 84px; }
+  .about__points { grid-template-columns: 1fr; }
+  .footer__inner { grid-template-columns: 1fr 1fr; }
+  .footer__brand { grid-column: 1 / -1; }
+  .scrim { grid-template-columns: 1fr auto; }
+  .scrim__teams, .scrim__note { grid-column: 1 / -1; }
+  .scrim__actions { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 480px) {
+  .hero__side { flex-direction: column; align-items: stretch; }
+  .hero__trophy { display: none; }
+  .cta-band { padding: 20px; }
 }

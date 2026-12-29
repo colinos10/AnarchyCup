@@ -3,6 +3,7 @@ import { handleTeamButtons, handleTeamUserSelect } from '../commands/team-manage
 import { isMatchDayInteraction, handleMatchDayButton, handleMatchDayModal } from '../services/match-day.service.js';
 import { handleLeagueButtons, handleLeagueModal } from '../commands/resultat.js';
 import { handleHelpMenu } from '../commands/aide.js';
+import { isStaffInteraction, handleStaffButton, handleStaffModal } from '../services/staff.service.js';
 
 export async function onInteraction(interaction: Interaction, commandsMap: Map<string, any>) {
   try {
@@ -32,6 +33,8 @@ export async function onInteraction(interaction: Interaction, commandsMap: Map<s
         await handleTeamButtons(interaction);
       } else if (isMatchDayInteraction(interaction.customId)) {
         await handleMatchDayButton(interaction);
+      } else if (isStaffInteraction(interaction.customId)) {
+        await handleStaffButton(interaction);
       } else if (interaction.customId.startsWith('league_')) {
         await handleLeagueButtons(interaction);
       }
@@ -57,6 +60,10 @@ export async function onInteraction(interaction: Interaction, commandsMap: Map<s
     if (interaction.isModalSubmit()) {
       if (isMatchDayInteraction(interaction.customId)) {
         await handleMatchDayModal(interaction);
+        return;
+      }
+      if (isStaffInteraction(interaction.customId)) {
+        await handleStaffModal(interaction);
         return;
       }
       if (interaction.customId.startsWith('league_')) {
