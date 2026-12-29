@@ -109,13 +109,18 @@ app.use((req, res, next) => {
 export function startOverlayServer(): void {
   app.listen(PORT, () => {
     console.log(`\x1b[32m[OBS / TWITCH] Serveur overlay & API actif sur le port ${PORT}\x1b[0m`);
-    console.log(`\x1b[36m 👉 Map Pick & Ban    : http://localhost:${PORT}/veto\x1b[0m`);
-    console.log(`\x1b[36m 👉 Champion Draft OBS: http://localhost:${PORT}/draft\x1b[0m`);
-    console.log(`\x1b[36m 👉 Match Rosters OBS : http://localhost:${PORT}/rosters\x1b[0m`);
-    console.log(`\x1b[36m 👉 Match Banner OBS  : http://localhost:${PORT}/match\x1b[0m`);
-    console.log(`\x1b[35m 👉 Caster Dashboard  : http://localhost:${PORT}/draft/caster\x1b[0m`);
-    console.log(`\x1b[33m 🟣 Twitch Overlay Test: http://localhost:${PORT}/twitch/viewer.html\x1b[0m`);
-    console.log(`\x1b[35m 🎯 Prediction Stream : http://localhost:${PORT}/api/prediction-stream\x1b[0m`);
+    // L'adresse publique (PUBLIC_URL) si elle est connue : « localhost » ne marche que sur la machine du bot
+    const base = (process.env.PUBLIC_URL || '').replace(/\/+$/, '') || `http://localhost:${PORT}`;
+    if (!process.env.PUBLIC_URL) {
+      console.log(`\x1b[33m ⚠️ PUBLIC_URL absent : les adresses ci-dessous ne marchent que sur la machine du bot. Sur un hébergeur, utilise l'adresse et le port de l'onglet Réseau.\x1b[0m`);
+    }
+    console.log(`\x1b[36m 👉 Map Pick & Ban    : ${base}/veto\x1b[0m`);
+    console.log(`\x1b[36m 👉 Champion Draft OBS: ${base}/draft\x1b[0m`);
+    console.log(`\x1b[36m 👉 Match Rosters OBS : ${base}/rosters\x1b[0m`);
+    console.log(`\x1b[36m 👉 Match Banner OBS  : ${base}/match\x1b[0m`);
+    console.log(`\x1b[35m 👉 Caster Dashboard  : ${base}/draft/caster\x1b[0m`);
+    console.log(`\x1b[33m 🟣 Twitch Overlay Test: ${base}/twitch/viewer.html\x1b[0m`);
+    console.log(`\x1b[35m 🎯 Prediction Stream : ${base}/api/prediction-stream\x1b[0m`);
   });
 }
 

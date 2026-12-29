@@ -2,6 +2,7 @@ import { Interaction } from 'discord.js';
 import { handleTeamButtons, handleTeamUserSelect } from '../commands/team-management.js';
 import { isMatchDayInteraction, handleMatchDayButton, handleMatchDayModal } from '../services/match-day.service.js';
 import { handleLeagueButtons, handleLeagueModal } from '../commands/resultat.js';
+import { handleHelpMenu } from '../commands/aide.js';
 
 export async function onInteraction(interaction: Interaction, commandsMap: Map<string, any>) {
   try {
@@ -35,6 +36,12 @@ export async function onInteraction(interaction: Interaction, commandsMap: Map<s
         await handleLeagueButtons(interaction);
       }
       // Note: les boutons commençant par 'veto_' sont déjà gérés par leur propre Collector
+      return;
+    }
+
+    // 4. Menu du guide /aide
+    if (interaction.isStringSelectMenu()) {
+      if (interaction.customId === 'aide_cat') await handleHelpMenu(interaction);
       return;
     }
 

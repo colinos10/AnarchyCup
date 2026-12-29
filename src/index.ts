@@ -17,6 +17,7 @@ import * as resultat from './commands/resultat.js';
 import * as classement from './commands/classement.js';
 import * as calendrier from './commands/calendrier.js';
 import * as tirage from './commands/tirage.js';
+import * as aide from './commands/aide.js';
 
 // Import des Événements & Services
 import { onReady } from './events/ready.js';
@@ -60,7 +61,8 @@ const commandList = [
   resultat,
   classement,
   calendrier,
-  tirage
+  tirage,
+  aide
 ];
 
 const commandsMap = new Map<string, any>();
