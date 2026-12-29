@@ -313,3 +313,56 @@ img.round { border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Recrutement ---------- */
+.page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 32px; margin-bottom: 24px; }
+.page-head .page-title { margin-bottom: 8px; }
+.lede { margin: 0; max-width: 62ch; color: var(--muted); }
+.recruit-form { margin-bottom: 28px; }
+.recruit-form .segmented { align-self: flex-start; }
+.form__row--3 { grid-template-columns: repeat(3, 1fr); }
+.select { font: 500 0.95rem var(--body); color: var(--text); background: var(--night); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 8px 10px; }
+.select:focus { border-color: var(--gold); outline: none; }
+.select--search { flex: 1 1 200px; min-width: 0; }
+.section-title { font: 600 1.5rem/1 var(--display); margin: 0 0 12px; color: var(--muted); }
+.posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+.posts--mine { grid-template-columns: 1fr; margin-bottom: 32px; }
+.posts--mine .section-title { margin-bottom: 0; }
+.post { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 18px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
+.post::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; }
+.post--lft::before { background: var(--blue); }
+.post--lfp::before { background: var(--red); }
+.post__head { display: flex; align-items: center; gap: 12px; }
+.post__avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--night-2); font: 600 1.3rem var(--display); color: var(--muted); }
+.post__avatar img { width: 100%; height: 100%; object-fit: cover; }
+.post__who { min-width: 0; flex: 1; }
+.post__who h3 { margin: 0; font: 600 1.45rem/1.05 var(--display); }
+.post__who h3 a { color: inherit; text-decoration: none; }
+.post__who h3 a:hover { color: var(--gold); }
+.post__who p { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 0.85rem; color: var(--muted); }
+.post__who p span + span::before { content: '/'; margin-right: 8px; opacity: 0.5; }
+.post__type { font-weight: 700; }
+.post--lft .post__type { color: var(--blue); }
+.post--lfp .post__type { color: var(--red); }
+.post__date { align-self: flex-start; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+.post__text { margin: 0; white-space: pre-line; line-height: 1.5; max-width: 70ch; }
+.post__extra { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 0.9rem; }
+.post__extra dt { color: var(--muted); font-weight: 600; }
+.post__extra dd { margin: 0; overflow-wrap: anywhere; }
+.post__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.post__reply { display: flex; flex-direction: column; gap: 8px; }
+.post__reply label { font-weight: 600; font-size: 0.9rem; }
+.post__reply textarea { font: 400 0.95rem var(--body); color: var(--text); background: var(--night); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 10px 12px; resize: vertical; }
+.post__reply textarea:focus { border-color: var(--gold); outline: none; }
+.post__ok { margin: 0; color: var(--gold); font-size: 0.9rem; }
+.post__mine { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.post__mine h4 { margin: 0; font: 600 1.15rem var(--display); }
+.response { padding: 10px 12px; background: var(--night); border-radius: var(--radius-s); }
+.response p { margin: 0; }
+.response__who { font-size: 0.85rem; color: var(--muted); margin-bottom: 4px !important; }
+.response__who strong { color: var(--text); }
+.response code { color: var(--gold); font-size: 0.85rem; }
+@media (max-width: 720px) {
+  .form__row--3 { grid-template-columns: 1fr; }
+  .page-head .btn { width: 100%; text-align: center; }
+}

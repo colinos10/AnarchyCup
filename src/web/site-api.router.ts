@@ -5,6 +5,7 @@ import { listPublicTeams, getMyProfile, updateMyProfile } from '../db/site.repos
 import { listMatches } from '../db/league-matches.repository.js';
 import { playerService } from '../services/player.service.js';
 import { requireLogin, requireSameOrigin } from './session.js';
+import * as recruitment from '../services/recruitment.service.js';
 
 // ==========================================
 // 🌐 API du site (/api/site/...)
@@ -146,7 +147,7 @@ siteApiRouter.get('/api/site/notifications', requireLogin, wrap(async (req, res)
 }));
 
 siteApiRouter.post('/api/site/notifications/read', requireLogin, wrap(async (req, res) => {
-  await teamSite.markNotificationsRead(req.siteUser!.id);
+  await teamSite.markNotificationsRead(req.siteUser!.id, req.body?.scope);
   res.json({ success: true });
 }));
 
@@ -188,4 +189,31 @@ siteApiRouter.post('/api/site/uploads', requireLogin, wrap(async (req, res) => {
   const file = `${crypto.randomUUID()}.${ext}`;
   fs.writeFileSync(path.join(UPLOADS_DIR, file), buf);
   res.status(201).json({ url: `${publicUrl()}/uploads/${file}` });
+}));
+
+// ------------------------------------------
+// Recrutement
+// ------------------------------------------
+siteApiRouter.get('/api/site/recrutement', wrap(async (req, res) => {
+  const q = req.query as Record<string, string | undefined>;
+  res.json(await recruitment.listPosts({ type: q.type, role: q.role, region: q.region, tier: q.division, q: q.q }, req.siteUser?.id));
+}));
+
+siteApiRouter.post('/api/site/recrutement', requireLogin, wrap(async (req, res) => {
+  res.status(201).json(await recruitment.createPost(req.siteUser!.id, req.body || {}));
+}));
+
+siteApiRouter.post('/api/site/recrutement/:id/fermer', requireLogin, wrap(async (req, res) => {
+  await recruitment.closePost(req.siteUser!.id, String(req.params.id));
+  res.json({ success: true });
+}));
+
+siteApiRouter.post('/api/site/recrutement/:id/contacter', requireLogin, wrap(async (req, res) => {
+  await recruitment.contactPost(req.siteUser!.id, String(req.params.id), req.body?.message);
+  res.json({ success: true });
+}));
+
+siteApiRouter.post('/api/site/recrutement/:id/inviter', requireLogin, wrap(async (req, res) => {
+  await recruitment.inviteFromPost(req.siteUser!.id, String(req.params.id));
+  res.json({ success: true });
 }));

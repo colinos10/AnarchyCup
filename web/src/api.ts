@@ -55,6 +55,16 @@ export interface MyTeamData {
 }
 export interface Notification { id: string; type: string; payload: Record<string, any>; read: boolean; createdAt: string }
 
+export interface PostResponse { from: string; discord: string | null; team: string | null; message: string; createdAt: string }
+export interface RecruitPost {
+  id: string; type: 'lft' | 'lfp'; role: string | null; targetTier: number | null; region: string;
+  availability: string | null; description: string; twitchUrl: string | null; createdAt: string;
+  author: { name: string; avatarUrl: string | null };
+  team: { tag: string; name: string; logoUrl: string | null } | null;
+  mine: boolean; contacted: boolean; responses: PostResponse[];
+}
+export interface PostFilters { type?: string; role?: string; region?: string; division?: string; q?: string }
+
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
@@ -101,6 +111,15 @@ export const api = {
   answerReport: (reportId: string, accept: boolean, reason?: string) =>
     request(`/api/site/reports/${reportId}/${accept ? 'confirmer' : 'contester'}`, { method: 'POST', body: JSON.stringify({ reason }) }),
   notifications: () => request<Notification[]>('/api/site/notifications'),
-  readNotifications: () => request('/api/site/notifications/read', { method: 'POST', body: '{}' }),
+  readNotifications: (scope: 'equipe' | 'recrutement') => request('/api/site/notifications/read', { method: 'POST', body: JSON.stringify({ scope }) }),
+  posts: (f: PostFilters) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(f)) if (v) p.set(k, v);
+    return request<RecruitPost[]>(`/api/site/recrutement?${p}`);
+  },
+  createPost: (body: Record<string, unknown>) => request<{ id: string }>('/api/site/recrutement', { method: 'POST', body: JSON.stringify(body) }),
+  closePost: (id: string) => request(`/api/site/recrutement/${id}/fermer`, { method: 'POST', body: '{}' }),
+  contactPost: (id: string, message: string) => request(`/api/site/recrutement/${id}/contacter`, { method: 'POST', body: JSON.stringify({ message }) }),
+  inviteFromPost: (id: string) => request(`/api/site/recrutement/${id}/inviter`, { method: 'POST', body: '{}' }),
   logout: () => request<{ success: boolean }>('/auth/logout', { method: 'POST' })
 };

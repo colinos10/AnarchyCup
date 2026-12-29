@@ -49,7 +49,7 @@ export async function teamOfProfile(profileId: string): Promise<RosterTeam | nul
   return res.rows[0] ? teamsService.findTeam(res.rows[0].tag) || null : null;
 }
 
-async function requireCaptain(profileId: string): Promise<{ team: RosterTeam; me: ProfileRow }> {
+export async function requireCaptain(profileId: string): Promise<{ team: RosterTeam; me: ProfileRow }> {
   const me = await profile(profileId);
   const team = await teamOfProfile(profileId);
   if (!team) throw new LeagueError('Tu n\'es dans aucune équipe.');
@@ -87,7 +87,7 @@ async function consumeJoker(teamTag: string): Promise<void> {
   );
 }
 
-async function notify(profileId: string, type: string, payload: Record<string, unknown>): Promise<void> {
+export async function notify(profileId: string, type: string, payload: Record<string, unknown>): Promise<void> {
   await requireDb().query(`insert into public.notifications (profile_id, type, payload) values ($1, $2, $3)`, [profileId, type, payload]);
 }
 
@@ -265,6 +265,11 @@ export async function answerInvitation(profileId: string, invitationId: string, 
   });
   if (invitation.invited_by) await notify(invitation.invited_by, 'invitation_accepted', { team: team.tag, player: me.name });
   LoggerService.info(`${me.name} a rejoint [${team.tag}] depuis le site${useJoker ? ' (joker utilisé)' : ''}`, 'SITE');
+  // Son annonce « Je cherche une équipe » n'a plus lieu d'être
+  await requireDb().query(
+    `update public.recruitment_posts set status = 'closed', updated_at = now() where author_id = $1 and type = 'lft' and status = 'open'`,
+    [profileId]
+  );
   void syncTeamRoles(team.tag);
   return saved;
 }
@@ -408,6 +413,8 @@ export async function listNotifications(profileId: string) {
   return res.rows.map((r) => ({ id: r.id, type: r.type, payload: r.payload, read: !!r.read_at, createdAt: r.created_at }));
 }
 
-export async function markNotificationsRead(profileId: string): Promise<void> {
-  await requireDb().query(`update public.notifications set read_at = now() where profile_id = $1 and read_at is null`, [profileId]);
+/** scope 'recrutement' = réponses aux annonces ; 'equipe' = tout le reste. */
+export async function markNotificationsRead(profileId: string, scope?: string): Promise<void> {
+  const filter = scope === 'recrutement' ? `and type = 'contact'` : scope === 'equipe' ? `and type <> 'contact'` : '';
+  await requireDb().query(`update public.notifications set read_at = now() where profile_id = $1 and read_at is null ${filter}`, [profileId]);
 }
