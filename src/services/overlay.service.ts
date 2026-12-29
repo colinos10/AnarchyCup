@@ -109,7 +109,10 @@ app.use((req, res, next) => {
     return res.status(503).send('Le site n\'est pas encore construit : redémarre le bot et regarde l\'étape « Construction du site » dans la console.');
   }
   res.setHeader('Cache-Control', 'no-cache');
-  res.sendFile(indexFile);
+  // Les aperçus de lien (Discord…) veulent une adresse d'image complète
+  const base = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+  const html = fs.readFileSync(indexFile, 'utf8').replace('content="/og-image.jpg"', `content="${base}/og-image.jpg"`);
+  res.type('html').send(html);
 });
 
 // ==========================================

@@ -47,7 +47,8 @@ abbr { text-decoration: none; }
 /* ---------- En-tête ---------- */
 .topbar { border-bottom: 1px solid var(--line); background: var(--night); position: sticky; top: 0; z-index: 20; }
 .topbar__inner { max-width: var(--wrap); margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 24px; }
-.wordmark { font: 600 2rem/1 var(--display); text-decoration: none; display: flex; gap: 6px; padding-top: 4px; }
+.wordmark { font: 600 2rem/1 var(--display); text-decoration: none; display: flex; align-items: center; gap: 6px; padding-top: 4px; }
+.wordmark__logo { height: 34px; width: auto; margin: -4px 4px 0 0; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--blue) 35%, transparent)); }
 .wordmark__a { color: var(--text); }
 .wordmark__b { color: var(--gold); }
 .wordmark:hover { color: inherit; }

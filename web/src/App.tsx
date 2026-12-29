@@ -47,6 +47,7 @@ function Header() {
     <header className="topbar">
       <div className="topbar__inner">
         <Link to="/" className="wordmark" aria-label="Anarchy Cup, accueil">
+          <img className="wordmark__logo" src="/trophy.png" alt="" width={26} height={45} />
           <span className="wordmark__a">Anarchy</span>
           <span className="wordmark__b">Cup</span>
         </Link>
