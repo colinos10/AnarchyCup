@@ -36,9 +36,19 @@ const SECTIONS: { title: string; body: (string | string[])[] }[] = [
     ]
   },
   {
+    title: 'Jour de match',
+    body: [[
+      'La veille, le bot ouvre un fil privé pour le match sur Discord, avec les joueurs des deux équipes.',
+      'Check-in : le capitaine clique sur « Je suis là » entre 30 et 15 minutes avant l\'heure du match. Une équipe absente au check-in peut être déclarée forfait par les admins.',
+      'Avant chaque manche, un capitaine lance /tirage dans le fil : le bot tire une carte Siège (jamais deux fois la même dans une série), bannit 2 champions et désigne l\'équipe qui bannit en premier. En manche 1 c\'est au hasard, ensuite c\'est le perdant de la manche précédente.',
+      'Après chaque manche, un capitaine clique sur l\'équipe gagnante et indique les points de capture du perdant : ils servent au départage du classement.',
+      'Pas de stream ? Le bouton « Mon lien POV » du fil donne à chaque joueur un lien de partage d\'écran pour les casters.'
+    ]]
+  },
+  {
     title: 'Déclarer un résultat',
     body: [
-      'Après le match, le capitaine de l\'équipe gagnante déclare le score avec la commande /resultat sur Discord, avec une capture de l\'écran de fin de chaque manche.',
+      'Après le match, le capitaine de l\'équipe gagnante déclare le score avec la commande /resultat sur Discord ou sur la page « Mon équipe » du site, avec une capture de l\'écran de fin de chaque manche.',
       'Le capitaine adverse confirme ou conteste. En cas de désaccord, les admins tranchent.',
       'Deux forfaits dans la saison entraînent l\'exclusion de l\'équipe.'
     ]

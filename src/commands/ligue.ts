@@ -17,6 +17,7 @@ import { isValidDate, isValidTime, weekday, formatParis } from '../league/time.j
 import { matchLabel, matchLine } from '../league/format.js';
 import { ensureLeagueDb, errorMessage } from '../league/discord-helpers.js';
 import { LoggerService } from '../services/logger.js';
+import { forceThread } from '../services/match-day.service.js';
 
 // ==========================================
 // 🛠️ /ligue : gestion de la saison par les admins
@@ -76,6 +77,10 @@ export const data = new SlashCommandBuilder()
     s.setName('forfait').setDescription('Déclare une équipe forfait pour un match')
       .addStringOption((o) => o.setName('match').setDescription('Le match').setRequired(true).setAutocomplete(true))
       .addStringOption((o) => o.setName('equipe').setDescription('Tag de l\'équipe forfait').setRequired(true).setAutocomplete(true))
+  )
+  .addSubcommand((s) =>
+    s.setName('fil').setDescription('Crée tout de suite le fil Discord d\'un match (sinon : 24 h avant)')
+      .addStringOption((o) => o.setName('match').setDescription('Le match').setRequired(true).setAutocomplete(true))
   );
 
 export async function autocomplete(interaction: AutocompleteInteraction) {
@@ -94,7 +99,7 @@ export async function autocomplete(interaction: AutocompleteInteraction) {
   if (focused.name === 'match') {
     if (!pool) return interaction.respond([]).catch(() => null);
     try {
-      const matches = await listMatches({ upcoming: interaction.options.getSubcommand() === 'forfait' ? true : undefined, limit: 200 });
+      const matches = await listMatches({ upcoming: ['forfait', 'fil'].includes(interaction.options.getSubcommand()) ? true : undefined, limit: 200 });
       const choices = matches
         .filter((m) => matchLabel(m).toLowerCase().includes(query) || m.shortId.startsWith(query))
         .slice(0, 25)
@@ -159,6 +164,12 @@ export async function execute(interaction: ChatInputCommandInteraction) {
         );
         await interaction.editReply(`✅ Résultat officiel enregistré : ${matchLine(match)}`);
         LoggerService.info(`Résultat forcé ${match.shortId} ${match.scoreA}-${match.scoreB} (par ${interaction.user.tag})`, 'LIGUE');
+        return;
+      }
+
+      case 'fil': {
+        const threadId = await forceThread(interaction.options.getString('match', true));
+        await interaction.editReply(`✅ Fil du match : <#${threadId}>`);
         return;
       }
 

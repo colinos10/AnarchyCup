@@ -20,6 +20,7 @@ import * as ligue from './commands/ligue.js';
 import * as resultat from './commands/resultat.js';
 import * as classement from './commands/classement.js';
 import * as calendrier from './commands/calendrier.js';
+import * as tirage from './commands/tirage.js';
 
 // Import des Événements & Services
 import { onReady } from './events/ready.js';
@@ -30,6 +31,7 @@ import { startOverlayServer } from './services/overlay.service.js';
 import { startChallongeTracker } from './services/challonge-tracker.service.js';
 import { setDraftDiscordClient } from './services/draft.service.js';
 import { setDiscordSyncClient } from './services/discord-sync.service.js';
+import { startMatchDay } from './services/match-day.service.js';
 import { teamsService } from './services/teams.service.js';
 import { playerService } from './services/player.service.js';
 
@@ -66,7 +68,8 @@ const commandList = [
   ligue,
   resultat,
   classement,
-  calendrier
+  calendrier,
+  tirage
 ];
 
 const commandsMap = new Map<string, any>();
@@ -100,6 +103,7 @@ client.once(Events.ClientReady, async (readyClient) => {
   // (le fournisseur de rosters est branché dans overlay.service.ts)
   setDraftDiscordClient(readyClient);
   setDiscordSyncClient(readyClient);
+  startMatchDay(readyClient);
 
   const slashData = commandList
     .filter((c: any) => c?.data && typeof c.data.toJSON === 'function')
