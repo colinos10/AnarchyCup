@@ -8,6 +8,7 @@ import Teams from './pages/Teams';
 import TeamPage from './pages/TeamPage';
 import Rules from './pages/Rules';
 import Profile from './pages/Profile';
+import MyTeam from './pages/MyTeam';
 
 interface Session { user: Me | null; ready: boolean; setUser: (u: Me | null) => void }
 const SessionContext = createContext<Session>({ user: null, ready: false, setUser: () => {} });
@@ -21,7 +22,17 @@ function Header() {
   const { user, ready } = useSession();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
   useEffect(() => setOpen(false), [location.pathname]);
+  // Notifications non lues (invitations, scores à confirmer) : rafraîchies à chaque changement de page
+  useEffect(() => {
+    if (!user) { setUnread(0); return; }
+    if (location.pathname === '/mon-equipe') {
+      api.readNotifications().then(() => setUnread(0)).catch(() => null);
+      return;
+    }
+    api.notifications().then((list) => setUnread(list.filter((n) => !n.read).length)).catch(() => null);
+  }, [user?.discordId, location.pathname]);
 
   return (
     <header className="topbar">
@@ -38,6 +49,12 @@ function Header() {
           <NavLink to="/classement">Classement</NavLink>
           <NavLink to="/equipes">Équipes</NavLink>
           <NavLink to="/reglement">Règlement</NavLink>
+          {user && (
+            <NavLink to="/mon-equipe" className="nav__team">
+              Mon équipe
+              {unread > 0 && <span className="dot" aria-label={`${unread} notification${unread > 1 ? 's' : ''} non lue${unread > 1 ? 's' : ''}`}>{unread}</span>}
+            </NavLink>
+          )}
           {ready && (user ? (
             <NavLink to="/profil" className="nav__me">
               {user.avatarUrl ? <img src={user.avatarUrl} alt="" width={28} height={28} /> : null}
@@ -82,6 +99,7 @@ export default function App() {
           <Route path="/equipes/:tag" element={<TeamPage />} />
           <Route path="/reglement" element={<Rules />} />
           <Route path="/profil" element={<Profile />} />
+          <Route path="/mon-equipe" element={<MyTeam />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

@@ -39,6 +39,22 @@ export interface Me {
   team: { tag: string; name: string; isCaptain: boolean } | null;
 }
 
+export interface Invitation { id: string; team: { tag: string; name: string; logoUrl: string | null }; invitedBy: string | null; createdAt: string }
+export interface SentInvitation { id: string; name: string; avatarUrl: string | null; createdAt: string }
+export interface FreePlayer { id: string; name: string; avatarUrl: string | null; mainRole: string | null; region: string }
+export interface MyMatch extends Match {
+  canReport: boolean;
+  pendingReport: { id: string; scoreA: number; scoreB: number; screenshots: string[]; byMyTeam: boolean; canAnswer: boolean } | null;
+}
+export interface MyTeamData {
+  team: Team | null;
+  isCaptain: boolean;
+  invitationsSent: SentInvitation[];
+  invitationsReceived: Invitation[];
+  matches: MyMatch[];
+}
+export interface Notification { id: string; type: string; payload: Record<string, any>; read: boolean; createdAt: string }
+
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
@@ -68,5 +84,23 @@ export const api = {
   team: (tag: string) => request<{ team: Team; matches: Match[] }>(`/api/site/teams/${encodeURIComponent(tag)}`),
   me: () => request<{ user: Me | null }>('/api/site/me'),
   updateMe: (body: Partial<Me>) => request<{ user: Me }>('/api/site/me', { method: 'PUT', body: JSON.stringify(body) }),
+  myTeam: () => request<MyTeamData>('/api/site/my-team'),
+  createTeam: (body: { name: string; tag: string; logoUrl?: string }) => request<{ tag: string }>('/api/site/my-team', { method: 'POST', body: JSON.stringify(body) }),
+  disbandTeam: () => request('/api/site/my-team', { method: 'DELETE' }),
+  leaveTeam: () => request('/api/site/my-team/leave', { method: 'POST', body: '{}' }),
+  kick: (player: string) => request('/api/site/my-team/kick', { method: 'POST', body: JSON.stringify({ player }) }),
+  makeCaptain: (player: string) => request('/api/site/my-team/captain', { method: 'POST', body: JSON.stringify({ player }) }),
+  setRole: (player: string, role: string) => request('/api/site/my-team/role', { method: 'POST', body: JSON.stringify({ player, role }) }),
+  searchPlayers: (q: string) => request<FreePlayer[]>(`/api/site/players?q=${encodeURIComponent(q)}`),
+  invite: (profileId: string) => request('/api/site/my-team/invitations', { method: 'POST', body: JSON.stringify({ profileId }) }),
+  cancelInvite: (id: string) => request(`/api/site/my-team/invitations/${id}`, { method: 'DELETE' }),
+  answerInvite: (id: string, accept: boolean) => request(`/api/site/invitations/${id}/${accept ? 'accepter' : 'refuser'}`, { method: 'POST', body: '{}' }),
+  upload: (data: string) => request<{ url: string }>('/api/site/uploads', { method: 'POST', body: JSON.stringify({ data }) }),
+  report: (matchId: string, myScore: number, theirScore: number, screenshots: string[]) =>
+    request(`/api/site/matches/${matchId}/report`, { method: 'POST', body: JSON.stringify({ myScore, theirScore, screenshots }) }),
+  answerReport: (reportId: string, accept: boolean, reason?: string) =>
+    request(`/api/site/reports/${reportId}/${accept ? 'confirmer' : 'contester'}`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  notifications: () => request<Notification[]>('/api/site/notifications'),
+  readNotifications: () => request('/api/site/notifications/read', { method: 'POST', body: '{}' }),
   logout: () => request<{ success: boolean }>('/auth/logout', { method: 'POST' })
 };

@@ -34,7 +34,10 @@ app.use((req, res, next) => {
 });
 
 // Parsers
-app.use(express.json({ limit: '200kb' }));
+// Corps JSON : 200 ko max, sauf l'envoi de captures d'écran du site (3 Mo)
+const jsonSmall = express.json({ limit: '200kb' });
+const jsonUpload = express.json({ limit: '3mb' });
+app.use((req, res, next) => (req.path === '/api/site/uploads' ? jsonUpload : jsonSmall)(req, res, next));
 app.use(express.urlencoded({ extended: true, limit: '200kb' }));
 
 // Derrière un tunnel (Cloudflare, ngrok) qui tourne sur la même machine, l'IP réelle du viewer
@@ -58,6 +61,8 @@ setInterval(purgeExpiredSessions, 6 * 60 * 60 * 1000).unref();
 // 📁 DISTRIBUTION DES FICHIERS STATIQUES
 // ==========================================
 app.use(express.static(path.join(process.cwd(), 'public')));
+// Captures d'écran envoyées depuis le site (déclarations de score)
+app.use('/uploads', express.static(path.join(process.cwd(), 'data', 'uploads'), { maxAge: '7d', index: false }));
 app.use('/logos', express.static(path.join(process.cwd(), 'public', 'logos')));
 app.use('/champions', express.static(path.join(process.cwd(), 'public', 'champions')));
 app.use('/twitch', express.static(path.join(process.cwd(), 'twitch-extension')));

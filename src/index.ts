@@ -29,6 +29,7 @@ import { LoggerService } from './services/logger.js';
 import { startOverlayServer } from './services/overlay.service.js';
 import { startChallongeTracker } from './services/challonge-tracker.service.js';
 import { setDraftDiscordClient } from './services/draft.service.js';
+import { setDiscordSyncClient } from './services/discord-sync.service.js';
 import { teamsService } from './services/teams.service.js';
 import { playerService } from './services/player.service.js';
 
@@ -98,6 +99,7 @@ client.once(Events.ClientReady, async (readyClient) => {
   // 🛡️ Transmission de l'instance Discord au service de Draft
   // (le fournisseur de rosters est branché dans overlay.service.ts)
   setDraftDiscordClient(readyClient);
+  setDiscordSyncClient(readyClient);
 
   const slashData = commandList
     .filter((c: any) => c?.data && typeof c.data.toJSON === 'function')
