@@ -517,8 +517,8 @@ img.round { border-radius: 50%; }
 .rank--bronze { color: #d08a5a; }
 .rank--silver { color: #c3ccd8; }
 .rank--gold { color: var(--gold); }
-.rank--platinum { color: #7cc8ff; }
-.rank--diamond { color: #b18cff; }
+.rank--platinum { color: #b18cff; }
+.rank--diamond { color: #7cc8ff; }
 .rank--master { color: #5fd6c4; }
 .rank--grandmaster { color: #f2b544; }
 .rank-panel { margin-top: 24px; }
