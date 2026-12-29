@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, ApiError, type RecruitPost, type PostFilters } from '../api';
 import { loginUrl, useSession } from '../App';
-import { TeamBadge, Loading, ErrorState, Empty } from '../components';
+import { TeamBadge, Loading, ErrorState, Empty, RankBadge } from '../components';
 import { useAsync } from '../hooks';
 import { ROLE_LABELS, fmtShort, divName } from '../format';
 import { t } from '../i18n';
@@ -151,7 +151,7 @@ function PostCard({ post, divisions, canInvite, loggedIn, onChange }: {
           </span>
         )}
         <div className="post__who">
-          <h3>{post.team ? <Link to={`/equipes/${post.team.tag}`}>{post.team.name}</Link> : post.author.name}</h3>
+          <h3>{post.team ? <Link to={`/equipes/${post.team.tag}`}>{post.team.name}</Link> : post.author.name}{!post.team && <RankBadge rank={post.author.rank} verified={post.author.rankVerified} small />}</h3>
           <p>
             <span className="post__type">{TYPE_LABELS[post.type]}</span>
             {facts.map((f) => <span key={f}>{f}</span>)}

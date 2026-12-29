@@ -157,8 +157,9 @@ export async function searchFreePlayers(query: string) {
   const season = await getCurrentSeason();
   const q = `%${query.trim().replace(/[%_]/g, '')}%`;
   if (q.length < 4) return [];
-  const res = await requireDb().query<{ id: string; name: string; avatar_url: string | null; main_role: string | null; region: string }>(
-    `select p.id, coalesce(p.paladins_ign, p.display_name, p.discord_username) as name, p.avatar_url, p.main_role, p.region
+  const res = await requireDb().query<{ id: string; name: string; avatar_url: string | null; main_role: string | null; region: string; rank_current: string | null; rank_verified_at: string | null }>(
+    `select p.id, coalesce(p.paladins_ign, p.display_name, p.discord_username) as name, p.avatar_url, p.main_role, p.region,
+            p.rank_current, p.rank_verified_at
      from public.profiles p
      where p.discord_id is not null
        and (p.paladins_ign ilike $2 or p.display_name ilike $2 or p.discord_username ilike $2)
@@ -166,7 +167,7 @@ export async function searchFreePlayers(query: string) {
      order by name limit 10`,
     [season.id, q]
   );
-  return res.rows.map((r) => ({ id: r.id, name: r.name, avatarUrl: r.avatar_url, mainRole: r.main_role, region: r.region }));
+  return res.rows.map((r) => ({ id: r.id, name: r.name, avatarUrl: r.avatar_url, mainRole: r.main_role, region: r.region, rank: r.rank_current, rankVerified: !!r.rank_verified_at }));
 }
 
 export async function invitePlayer(profileId: string, targetProfileId: string): Promise<void> {
@@ -418,6 +419,7 @@ export async function markNotificationsRead(profileId: string, scope?: string): 
   const filter = scope === 'recrutement' ? `and type = 'contact'`
     : scope === 'scrims' ? `and type = 'scrim'`
     : scope === 'contact' ? `and type = 'ticket'`
-    : scope === 'equipe' ? `and type not in ('contact', 'scrim', 'ticket')` : '';
+    : scope === 'profil' ? `and type = 'rang'`
+    : scope === 'equipe' ? `and type not in ('contact', 'scrim', 'ticket', 'rang')` : '';
   await requireDb().query(`update public.notifications set read_at = now() where profile_id = $1 and read_at is null ${filter}`, [profileId]);
 }

@@ -30,6 +30,7 @@ export interface Division { id: string; tier: number; name: string; teamCount: n
 
 export interface Player {
   name: string; role: string; isCaptain: boolean; isSubstitute: boolean; avatarUrl: string | null; paladinsIgn: string | null; region: string;
+  rank: string | null; rankVerified: boolean;
 }
 export interface Team { tag: string; name: string; logoUrl: string | null; region: string; divisionTier: number | null; players: Player[] }
 
@@ -37,11 +38,12 @@ export interface Me {
   discordId: string; username: string; avatarUrl: string | null; paladinsIgn: string | null; paladinsId: string | null;
   region: string; mainRole: string | null; twitchUrl: string | null; hasWolper: boolean; isAdmin: boolean;
   team: { tag: string; name: string; isCaptain: boolean } | null;
+  rankCurrent: string | null; rankBest: string | null; rankProofUrl: string | null; rankVerified: boolean;
 }
 
 export interface Invitation { id: string; team: { tag: string; name: string; logoUrl: string | null }; invitedBy: string | null; createdAt: string }
 export interface SentInvitation { id: string; name: string; avatarUrl: string | null; createdAt: string }
-export interface FreePlayer { id: string; name: string; avatarUrl: string | null; mainRole: string | null; region: string }
+export interface FreePlayer { id: string; name: string; avatarUrl: string | null; mainRole: string | null; region: string; rank: string | null; rankVerified: boolean }
 export interface MyMatch extends Match {
   canReport: boolean;
   pendingReport: { id: string; scoreA: number; scoreB: number; screenshots: string[]; byMyTeam: boolean; canAnswer: boolean } | null;
@@ -59,7 +61,7 @@ export interface PostResponse { from: string; discord: string | null; team: stri
 export interface RecruitPost {
   id: string; type: 'lft' | 'lfp'; role: string | null; targetTier: number | null; region: string;
   availability: string | null; description: string; twitchUrl: string | null; createdAt: string;
-  author: { name: string; avatarUrl: string | null };
+  author: { name: string; avatarUrl: string | null; rank: string | null; rankVerified: boolean };
   team: { tag: string; name: string; logoUrl: string | null } | null;
   mine: boolean; contacted: boolean; responses: PostResponse[];
 }
@@ -81,7 +83,7 @@ export interface Ticket {
   id: string; shortId: string; category: string; subject: string; message: string; status: 'open' | 'resolved' | 'closed';
   claimedBy: string | null; resolution: string | null; createdAt: string; resolvedAt: string | null;
 }
-export type NotifScope = 'equipe' | 'recrutement' | 'scrims' | 'contact';
+export type NotifScope = 'equipe' | 'recrutement' | 'scrims' | 'contact' | 'profil';
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -111,6 +113,7 @@ export const api = {
   teams: () => request<Team[]>('/api/site/teams'),
   team: (tag: string) => request<{ team: Team; matches: Match[] }>(`/api/site/teams/${encodeURIComponent(tag)}`),
   me: () => request<{ user: Me | null }>('/api/site/me'),
+  updateRank: (body: { rankCurrent: string | null; rankBest: string | null; rankProofUrl: string | null }) => request<{ user: Me }>('/api/site/me/rank', { method: 'PUT', body: JSON.stringify(body) }),
   updateMe: (body: Partial<Me>) => request<{ user: Me }>('/api/site/me', { method: 'PUT', body: JSON.stringify(body) }),
   myTeam: () => request<MyTeamData>('/api/site/my-team'),
   createTeam: (body: { name: string; tag: string; logoUrl?: string }) => request<{ tag: string }>('/api/site/my-team', { method: 'POST', body: JSON.stringify(body) }),

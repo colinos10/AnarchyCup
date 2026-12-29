@@ -2,8 +2,9 @@ import { useParams, Link } from 'react-router-dom';
 import { api } from '../api';
 import { useAsync } from '../hooks';
 import { ROLE_LABELS, isFinished } from '../format';
-import { TeamBadge, MatchRow, Loading, ErrorState, rosterOf } from '../components';
+import { TeamBadge, MatchRow, Loading, ErrorState, rosterOf, RankBadge } from '../components';
 import { t } from '../i18n';
+import { paladinsCatUrl } from '../ranks';
 
 export default function TeamPage() {
   const { tag = '' } = useParams();
@@ -44,8 +45,11 @@ export default function TeamPage() {
             {starters.map((p) => (
               <li key={p.name}>
                 {p.avatarUrl ? <img src={p.avatarUrl} alt="" width={36} height={36} /> : <span className="avatar-fallback" aria-hidden>{p.name[0]}</span>}
-                <span className="roster__name">{p.name}{p.isCaptain && <span className="captain" title={t('Capitaine')}>{t('Capitaine')}</span>}</span>
-                <span className="roster__role">{ROLE_LABELS[p.role] ?? p.role}</span>
+                <span className="roster__name">{p.name}{p.isCaptain && <span className="captain" title={t('Capitaine')}>{t('Capitaine')}</span>}<RankBadge rank={p.rank} verified={p.rankVerified} small /></span>
+                <span className="roster__role">
+                  {ROLE_LABELS[p.role] ?? p.role}
+                  {p.paladinsIgn && <a className="roster__stats" href={paladinsCatUrl(p.paladinsIgn)} target="_blank" rel="noopener noreferrer" title={t('Stats sur PaladinsCat')}>{t('Stats')}</a>}
+                </span>
               </li>
             ))}
           </ul>
@@ -56,7 +60,7 @@ export default function TeamPage() {
                 {subs.map((p) => (
                   <li key={p.name}>
                     {p.avatarUrl ? <img src={p.avatarUrl} alt="" width={36} height={36} /> : <span className="avatar-fallback" aria-hidden>{p.name[0]}</span>}
-                    <span className="roster__name">{p.name}</span>
+                    <span className="roster__name">{p.name}<RankBadge rank={p.rank} verified={p.rankVerified} small /></span>
                     <span className="roster__role">{ROLE_LABELS[p.role] ?? p.role}</span>
                   </li>
                 ))}

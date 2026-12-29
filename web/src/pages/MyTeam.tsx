@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, type FreePlayer, type MyMatch, type MyTeamData } from '../api';
 import { useSession, loginUrl } from '../App';
 import { ROLE_LABELS, fmtDay, fmtTime } from '../format';
-import { TeamBadge, Loading, ErrorState, roundLabel, rosterOf } from '../components';
+import { TeamBadge, Loading, ErrorState, roundLabel, rosterOf, RankBadge } from '../components';
 import { compressImage } from '../image';
 import { t, tn } from '../i18n';
 
@@ -166,6 +166,7 @@ function TeamView({ data, run }: { data: MyTeamData; run: Run }) {
               <span className="roster__name">
                 {p.name}
                 {p.isCaptain && <span className="captain">{t('Capitaine')}</span>}
+                <RankBadge rank={p.rank} verified={p.rankVerified} small />
                 {i >= starters.length && <span className="muted small">{t('remplaçant')}</span>}
               </span>
               {data.isCaptain ? (
@@ -230,7 +231,7 @@ function InvitePanel({ sent, run }: { sent: MyTeamData['invitationsSent']; run: 
           {results.map((p) => (
             <li key={p.id}>
               {p.avatarUrl ? <img src={p.avatarUrl} alt="" width={36} height={36} className="round" /> : <span className="avatar-fallback" aria-hidden>{p.name[0]}</span>}
-              <span className="invites__text"><strong>{p.name}</strong><span>{p.mainRole ? ROLE_LABELS[p.mainRole] : t('Rôle non précisé')} · {p.region}</span></span>
+              <span className="invites__text"><strong>{p.name} <RankBadge rank={p.rank} verified={p.rankVerified} small /></strong><span>{p.mainRole ? ROLE_LABELS[p.mainRole] : t('Rôle non précisé')} · {p.region}</span></span>
               <span className="invites__actions">
                 <button className="btn btn--primary btn--small" onClick={async () => { if (await run(() => api.invite(p.id), t('Invitation envoyée à {nom}.', { nom: p.name }))) { setQ(''); } }}>{t('Inviter')}</button>
               </span>

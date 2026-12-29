@@ -257,6 +257,7 @@ export const CATEGORIES: HelpCategory[] = [
     intro: 'Ce que tout le monde peut faire.',
     steps: [
       'Relie ton pseudo Paladins avec /link-ign (ou sur la page Profil du site).',
+      'Sur la page Profil du site, indique ton rang classé et ajoute une capture de ton écran de classé : le staff le vérifie et ton rang s\'affiche avec une coche.',
       'Trouve une équipe : page Recrutement du site, ou demande à un capitaine de t\'inviter.',
       'Suis la ligue avec /calendrier et /classement.'
     ],
@@ -321,7 +322,8 @@ export const CATEGORIES: HelpCategory[] = [
       'Score contesté : le match est « en litige ». Regarder les captures, trancher avec /ligue forcer-resultat.',
       'Score jamais déclaré : /ligue forcer-resultat.',
       'Mauvais tirage avant la manche : /tirage refaire:True dans le fil.',
-      'Besoin du fil plus tôt : /ligue fil.'
+      'Besoin du fil plus tôt : /ligue fil.',
+      'Rangs : quand un joueur déclare son rang avec une capture, une demande arrive dans le salon du staff. « Valider le rang » ajoute la coche, « Refuser » retire la capture et le joueur est prévenu.'
     ],
     commands: ['ligue forcer-resultat', 'ligue forfait', 'ligue fil', 'tirage', 'delete-team']
   },

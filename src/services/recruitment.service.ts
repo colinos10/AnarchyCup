@@ -54,6 +54,7 @@ export async function listPosts(filters: PostFilters, viewerId?: string) {
     `select rp.id, rp.type, rp.role, rp.target_tier, rp.region, rp.availability, rp.description, rp.twitch_url,
             rp.created_at, rp.author_id,
             coalesce(p.paladins_ign, p.display_name, p.discord_username) as author_name, p.avatar_url,
+            p.rank_current, p.rank_verified_at,
             t.tag as team_tag, t.name as team_name, t.logo_url as team_logo
      from public.recruitment_posts rp
      join public.profiles p on p.id = rp.author_id
@@ -100,7 +101,7 @@ export async function listPosts(filters: PostFilters, viewerId?: string) {
     description: r.description,
     twitchUrl: r.twitch_url,
     createdAt: r.created_at,
-    author: { name: r.author_name, avatarUrl: r.avatar_url },
+    author: { name: r.author_name, avatarUrl: r.avatar_url, rank: r.rank_current, rankVerified: !!r.rank_verified_at },
     team: r.team_tag ? { tag: r.team_tag, name: r.team_name, logoUrl: r.team_logo } : null,
     mine: viewerId ? r.author_id === viewerId : false,
     contacted: contacted.has(r.id),

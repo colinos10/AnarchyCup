@@ -28,17 +28,17 @@ function Header() {
   const { user, ready } = useSession();
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  const [unread, setUnread] = useState<Record<NotifScope, number>>({ equipe: 0, recrutement: 0, scrims: 0, contact: 0 });
+  const [unread, setUnread] = useState<Record<NotifScope, number>>({ equipe: 0, recrutement: 0, scrims: 0, contact: 0, profil: 0 });
   useEffect(() => setOpen(false), [location.pathname]);
   // Notifications non lues (invitations, scores à confirmer) : rafraîchies à chaque changement de page
   useEffect(() => {
-    if (!user) { setUnread({ equipe: 0, recrutement: 0, scrims: 0, contact: 0 }); return; }
-    const pages: Record<string, NotifScope> = { '/mon-equipe': 'equipe', '/recrutement': 'recrutement', '/scrims': 'scrims', '/contact': 'contact' };
+    if (!user) { setUnread({ equipe: 0, recrutement: 0, scrims: 0, contact: 0, profil: 0 }); return; }
+    const pages: Record<string, NotifScope> = { '/mon-equipe': 'equipe', '/recrutement': 'recrutement', '/scrims': 'scrims', '/contact': 'contact', '/profil': 'profil' };
     const here = pages[location.pathname] ?? null;
     api.notifications().then(async (list) => {
       const unreadList = list.filter((n) => !n.read);
-      const scopeOf = (type: string): NotifScope => (type === 'contact' ? 'recrutement' : type === 'scrim' ? 'scrims' : type === 'ticket' ? 'contact' : 'equipe');
-      const counts: Record<NotifScope, number> = { equipe: 0, recrutement: 0, scrims: 0, contact: 0 };
+      const scopeOf = (type: string): NotifScope => (type === 'contact' ? 'recrutement' : type === 'scrim' ? 'scrims' : type === 'ticket' ? 'contact' : type === 'rang' ? 'profil' : 'equipe');
+      const counts: Record<NotifScope, number> = { equipe: 0, recrutement: 0, scrims: 0, contact: 0, profil: 0 };
       for (const n of unreadList) counts[scopeOf(n.type)]++;
       if (here && counts[here] > 0) {
         await api.readNotifications(here).catch(() => null);
@@ -83,7 +83,7 @@ function Header() {
             <NavLink to="/profil" className="nav__me">
               {user.avatarUrl ? <img src={user.avatarUrl} alt="" width={28} height={28} /> : null}
               <span>{user.username}</span>
-              {unread.contact > 0 && <span className="dot" aria-label={t('Réponse du staff à ta demande')}>{unread.contact}</span>}
+              {unread.contact + unread.profil > 0 && <span className="dot" aria-label={t('Réponse du staff à ta demande')}>{unread.contact + unread.profil}</span>}
             </NavLink>
           ) : (
             <a className="btn btn--discord" href={loginUrl(location.pathname)}>{t('Se connecter avec Discord')}</a>

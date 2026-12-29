@@ -16,6 +16,8 @@ export interface PublicPlayer {
   avatarUrl: string | null;
   paladinsIgn: string | null;
   region: string;
+  rank: string | null;
+  rankVerified: boolean;
 }
 
 export interface PublicTeam {
@@ -48,9 +50,10 @@ export async function listPublicTeams(tag?: string): Promise<PublicTeam[]> {
   const roster = await db.query<{
     team_id: string; profile_id: string; role: string; is_substitute: boolean;
     display_name: string | null; discord_username: string | null; paladins_ign: string | null; avatar_url: string | null; region: string;
+    rank_current: string | null; rank_verified_at: string | null;
   }>(
     `select re.team_id, re.profile_id, re.role, re.is_substitute,
-            p.display_name, p.discord_username, p.paladins_ign, p.avatar_url, p.region
+            p.display_name, p.discord_username, p.paladins_ign, p.avatar_url, p.region, p.rank_current, p.rank_verified_at
      from public.roster_entries re join public.profiles p on p.id = re.profile_id
      where re.season_id = $1 and re.left_at is null and re.team_id = any($2::uuid[])
      order by re.is_substitute, re.joined_at`,
@@ -72,7 +75,9 @@ export async function listPublicTeams(tag?: string): Promise<PublicTeam[]> {
         isSubstitute: r.is_substitute,
         avatarUrl: r.avatar_url,
         paladinsIgn: r.paladins_ign,
-        region: r.region
+        region: r.region,
+        rank: r.rank_current,
+        rankVerified: !!r.rank_verified_at
       }))
   }));
 }
@@ -89,6 +94,10 @@ export interface MyProfile {
   hasWolper: boolean;
   isAdmin: boolean;
   team: { tag: string; name: string; isCaptain: boolean } | null;
+  rankCurrent: string | null;
+  rankBest: string | null;
+  rankProofUrl: string | null;
+  rankVerified: boolean;
 }
 
 export async function getMyProfile(profileId: string): Promise<MyProfile> {
@@ -97,6 +106,7 @@ export async function getMyProfile(profileId: string): Promise<MyProfile> {
   const res = await db.query(
     `select p.discord_id, coalesce(p.discord_username, p.display_name) as username, p.avatar_url, p.paladins_ign, p.paladins_id,
             p.region, p.main_role, p.twitch_url, p.has_wolper, p.is_admin,
+            p.rank_current, p.rank_best, p.rank_proof_url, p.rank_verified_at,
             t.tag, t.name as team_name, (t.captain_id = p.id) as is_captain
      from public.profiles p
      left join public.roster_entries re on re.profile_id = p.id and re.season_id = $2 and re.left_at is null
@@ -117,7 +127,11 @@ export async function getMyProfile(profileId: string): Promise<MyProfile> {
     twitchUrl: r.twitch_url,
     hasWolper: r.has_wolper,
     isAdmin: r.is_admin,
-    team: r.tag ? { tag: r.tag, name: r.team_name, isCaptain: !!r.is_captain } : null
+    team: r.tag ? { tag: r.tag, name: r.team_name, isCaptain: !!r.is_captain } : null,
+    rankCurrent: r.rank_current,
+    rankBest: r.rank_best,
+    rankProofUrl: r.rank_proof_url,
+    rankVerified: !!r.rank_verified_at
   };
 }
 

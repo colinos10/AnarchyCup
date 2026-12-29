@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Match, Team, TeamRef } from './api';
 import { fmtShort, fmtTime, isFinished, MATCH_STATUS } from './format';
 import { t, tn } from './i18n';
+import { rankLabel, rankTier } from './ranks';
 
 export function TeamBadge({ team, size = 40 }: { team: { tag: string; logoUrl?: string | null } | null; size?: number }) {
   if (!team) return <span className="badge badge--empty" style={{ width: size, height: size }} aria-hidden />;
@@ -108,5 +109,16 @@ export function Countdown({ to }: { to: string }) {
         <li key={p.l} aria-hidden="true"><span>{String(p.n).padStart(2, '0')}</span>{p.l}</li>
       ))}
     </ol>
+  );
+}
+
+/** Rang classé : pastille colorée selon le palier, coche si le staff l'a vérifié. */
+export function RankBadge({ rank, verified, small }: { rank: string | null | undefined; verified?: boolean; small?: boolean }) {
+  if (!rank) return null;
+  return (
+    <span className={`rank rank--${rankTier(rank)} ${small ? 'rank--small' : ''}`} title={verified ? t('Rang vérifié par le staff') : t('Rang déclaré par le joueur')}>
+      {rankLabel(rank)}
+      {verified && <span className="rank__ok" aria-label={t('vérifié')}>✓</span>}
+    </span>
   );
 }

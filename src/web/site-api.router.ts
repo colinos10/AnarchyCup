@@ -8,6 +8,7 @@ import { requireLogin, requireSameOrigin } from './session.js';
 import * as recruitment from '../services/recruitment.service.js';
 import * as scrims from '../services/scrim.service.js';
 import * as staff from '../services/staff.service.js';
+import { updateMyRank } from '../services/rank.service.js';
 
 // ==========================================
 // 🌐 API du site (/api/site/...)
@@ -37,6 +38,11 @@ siteApiRouter.put('/api/site/me', requireLogin, wrap(async (req, res) => {
   await updateMyProfile(req.siteUser!.id, req.body || {});
   // Le bot garde une copie des profils en mémoire : on la recharge
   await playerService.init().catch(() => null);
+  res.json({ user: await getMyProfile(req.siteUser!.id) });
+}));
+
+siteApiRouter.put('/api/site/me/rank', requireLogin, wrap(async (req, res) => {
+  await updateMyRank(req.siteUser!.id, req.body || {});
   res.json({ user: await getMyProfile(req.siteUser!.id) });
 }));
 

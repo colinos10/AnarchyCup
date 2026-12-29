@@ -4,6 +4,7 @@ import { isMatchDayInteraction, handleMatchDayButton, handleMatchDayModal } from
 import { handleLeagueButtons, handleLeagueModal } from '../commands/resultat.js';
 import { handleHelpMenu } from '../commands/aide.js';
 import { isStaffInteraction, handleStaffButton, handleStaffModal } from '../services/staff.service.js';
+import { isRankInteraction, handleRankButton } from '../services/rank.service.js';
 
 export async function onInteraction(interaction: Interaction, commandsMap: Map<string, any>) {
   try {
@@ -35,6 +36,8 @@ export async function onInteraction(interaction: Interaction, commandsMap: Map<s
         await handleMatchDayButton(interaction);
       } else if (isStaffInteraction(interaction.customId)) {
         await handleStaffButton(interaction);
+      } else if (isRankInteraction(interaction.customId)) {
+        await handleRankButton(interaction);
       } else if (interaction.customId.startsWith('league_')) {
         await handleLeagueButtons(interaction);
       }

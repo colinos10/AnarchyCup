@@ -493,3 +493,24 @@ img.round { border-radius: 50%; }
 .lang__menu button[aria-selected='true'] { font-weight: 700; }
 .lang__code { width: 22px; color: var(--muted); font-size: 0.75rem; font-weight: 600; }
 .lang__check { margin-left: auto; color: var(--gold); }
+
+/* ---------- Rangs ---------- */
+.rank { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 9px; border-radius: 999px; font: 600 0.8rem/1.5 var(--body); white-space: nowrap; border: 1px solid currentColor; vertical-align: middle; }
+.rank--small { font-size: 0.72rem; padding: 0 7px; }
+.rank__ok { font-weight: 700; }
+.rank--bronze { color: #d08a5a; }
+.rank--silver { color: #c3ccd8; }
+.rank--gold { color: var(--gold); }
+.rank--platinum { color: #5fd6c4; }
+.rank--diamond { color: #6cb8ff; }
+.rank--master { color: #c792ff; }
+.rank--grandmaster { color: #ff6b8a; }
+.rank-panel { margin-top: 24px; }
+.rank-panel__head { display: flex; align-items: center; gap: 8px; }
+.rank-panel__head h2 { margin: 0; font: 600 1.7rem/1 var(--display); }
+.rank-panel__head .rank { margin-left: 0; }
+.rank-panel__state { margin: -6px 0 0; font-size: 0.9rem; }
+.rank-panel__state--ok { color: var(--ok); }
+.rank-panel__state--wait { color: var(--gold); }
+.rank-panel__state--none { color: var(--muted); }
+.roster__stats { margin-left: 10px; font-size: 0.8rem; color: var(--muted); }

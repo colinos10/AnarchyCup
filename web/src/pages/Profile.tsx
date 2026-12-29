@@ -4,6 +4,7 @@ import { api, type Me } from '../api';
 import { useSession, loginUrl } from '../App';
 import { ROLE_LABELS } from '../format';
 import { t } from '../i18n';
+import RankPanel from './RankPanel';
 
 const REGIONS = (): Record<string, string> => ({ EU: t('Europe'), NA: t('Amérique du Nord'), BR: t('Brésil'), LATAM: t('Amérique latine'), SEA: t('Asie du Sud-Est'), OCE: t('Océanie'), OTHER: t('Autre') });
 
@@ -116,6 +117,8 @@ export default function Profile() {
           {status && <p className={`form__status form__status--${status.kind}`} role="status">{status.text}</p>}
         </div>
       </form>
+
+      <RankPanel user={user} onSaved={setUser} />
 
       <button className="btn btn--ghost logout" onClick={logout}>{t('Se déconnecter')}</button>
     </section>
