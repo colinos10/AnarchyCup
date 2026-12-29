@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { COMMUNITY_LINKS, DISCLAIMER } from './site-config';
+import { t } from './i18n';
 
 export default function Footer() {
   return (
@@ -10,38 +11,38 @@ export default function Footer() {
             <img src="/trophy.png" alt="" width={22} height={38} />
             <span>Anarchy <span className="gold">Cup</span></span>
           </Link>
-          <p>Ligue Paladins communautaire. Les horaires sont à l'heure de Paris.</p>
+          <p>{t('Ligue Paladins communautaire. Les horaires sont à l\'heure de Paris.')}</p>
         </div>
-        <nav className="footer__col" aria-label="Pages du site">
-          <h2>La ligue</h2>
+        <nav className="footer__col" aria-label={t('Pages du site')}>
+          <h2>{t('La ligue')}</h2>
           <ul>
-            <li><Link to="/matchs">Matchs</Link></li>
-            <li><Link to="/classement">Classement</Link></li>
-            <li><Link to="/equipes">Équipes</Link></li>
-            <li><Link to="/reglement">Règlement</Link></li>
+            <li><Link to="/matchs">{t('Matchs')}</Link></li>
+            <li><Link to="/classement">{t('Classement')}</Link></li>
+            <li><Link to="/equipes">{t('Équipes')}</Link></li>
+            <li><Link to="/reglement">{t('Règlement')}</Link></li>
           </ul>
         </nav>
-        <nav className="footer__col" aria-label="Joueurs">
-          <h2>Joueurs</h2>
+        <nav className="footer__col" aria-label={t('Joueurs')}>
+          <h2>{t('Joueurs')}</h2>
           <ul>
-            <li><Link to="/recrutement">Recrutement</Link></li>
-            <li><Link to="/scrims">Scrims</Link></li>
-            <li><Link to="/mon-equipe">Mon équipe</Link></li>
-            <li><Link to="/contact">Contacter le staff</Link></li>
+            <li><Link to="/recrutement">{t('Recrutement')}</Link></li>
+            <li><Link to="/scrims">{t('Scrims')}</Link></li>
+            <li><Link to="/mon-equipe">{t('Mon équipe')}</Link></li>
+            <li><Link to="/contact">{t('Contacter le staff')}</Link></li>
           </ul>
         </nav>
-        <nav className="footer__col" aria-label="Communauté">
-          <h2>Communauté</h2>
+        <nav className="footer__col" aria-label={t('Communauté')}>
+          <h2>{t('Communauté')}</h2>
           <ul>
             {COMMUNITY_LINKS.map((l) => (
               <li key={l.href}><a href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a></li>
             ))}
-            <li><Link to="/mentions-legales">Mentions légales</Link></li>
-            <li><Link to="/confidentialite">Confidentialité</Link></li>
+            <li><Link to="/mentions-legales">{t('Mentions légales')}</Link></li>
+            <li><Link to="/confidentialite">{t('Confidentialité')}</Link></li>
           </ul>
         </nav>
       </div>
-      <p className="footer__disclaimer">{DISCLAIMER}</p>
+      <p className="footer__disclaimer">{t(DISCLAIMER)}</p>
     </footer>
   );
 }

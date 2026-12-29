@@ -14,6 +14,7 @@ import Contact from './pages/Contact';
 import { LegalNotice, Privacy } from './pages/Legal';
 import Footer from './Footer';
 import { api, type Me, type NotifScope } from './api';
+import { t, tn, LanguageMenu } from './i18n';
 
 interface Session { user: Me | null; ready: boolean; setUser: (u: Me | null) => void }
 const SessionContext = createContext<Session>({ user: null, ready: false, setUser: () => {} });
@@ -36,7 +37,7 @@ function Header() {
     const here = pages[location.pathname] ?? null;
     api.notifications().then(async (list) => {
       const unreadList = list.filter((n) => !n.read);
-      const scopeOf = (t: string): NotifScope => (t === 'contact' ? 'recrutement' : t === 'scrim' ? 'scrims' : t === 'ticket' ? 'contact' : 'equipe');
+      const scopeOf = (type: string): NotifScope => (type === 'contact' ? 'recrutement' : type === 'scrim' ? 'scrims' : type === 'ticket' ? 'contact' : 'equipe');
       const counts: Record<NotifScope, number> = { equipe: 0, recrutement: 0, scrims: 0, contact: 0 };
       for (const n of unreadList) counts[scopeOf(n.type)]++;
       if (here && counts[here] > 0) {
@@ -50,41 +51,42 @@ function Header() {
   return (
     <header className="topbar">
       <div className="topbar__inner">
-        <Link to="/" className="wordmark" aria-label="Anarchy Cup, accueil">
+        <Link to="/" className="wordmark" aria-label={t('Anarchy Cup, accueil')}>
           <img className="wordmark__logo" src="/trophy.png" alt="" width={26} height={45} />
           <span className="wordmark__a">Anarchy</span>
           <span className="wordmark__b">Cup</span>
         </Link>
         <button className="menu-toggle" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(!open)}>
-          Menu
+          {t('Menu')}
         </button>
+        <LanguageMenu />
         <nav id="nav" className={`nav ${open ? 'is-open' : ''}`}>
-          <NavLink to="/matchs">Matchs</NavLink>
-          <NavLink to="/classement">Classement</NavLink>
-          <NavLink to="/equipes">Équipes</NavLink>
+          <NavLink to="/matchs">{t('Matchs')}</NavLink>
+          <NavLink to="/classement">{t('Classement')}</NavLink>
+          <NavLink to="/equipes">{t('Équipes')}</NavLink>
           <NavLink to="/recrutement" className="nav__team">
-            Recrutement
-            {unread.recrutement > 0 && <span className="dot" aria-label={`${unread.recrutement} réponse${unread.recrutement > 1 ? 's' : ''} à tes annonces`}>{unread.recrutement}</span>}
+            {t('Recrutement')}
+            {unread.recrutement > 0 && <span className="dot" aria-label={tn(unread.recrutement, '{n} réponse à tes annonces', '{n} réponses à tes annonces')}>{unread.recrutement}</span>}
           </NavLink>
           <NavLink to="/scrims" className="nav__team">
-            Scrims
-            {unread.scrims > 0 && <span className="dot" aria-label={`${unread.scrims} nouvelle${unread.scrims > 1 ? 's' : ''} sur tes scrims`}>{unread.scrims}</span>}
+            {t('Scrims')}
+            {unread.scrims > 0 && <span className="dot" aria-label={tn(unread.scrims, '{n} nouvelle sur tes scrims', '{n} nouvelles sur tes scrims')}>{unread.scrims}</span>}
           </NavLink>
-          <NavLink to="/reglement">Règlement</NavLink>
+          <NavLink to="/reglement">{t('Règlement')}</NavLink>
           {user && (
             <NavLink to="/mon-equipe" className="nav__team">
-              Mon équipe
-              {unread.equipe > 0 && <span className="dot" aria-label={`${unread.equipe} notification${unread.equipe > 1 ? 's' : ''} non lue${unread.equipe > 1 ? 's' : ''}`}>{unread.equipe}</span>}
+              {t('Mon équipe')}
+              {unread.equipe > 0 && <span className="dot" aria-label={tn(unread.equipe, '{n} notification non lue', '{n} notifications non lues')}>{unread.equipe}</span>}
             </NavLink>
           )}
           {ready && (user ? (
             <NavLink to="/profil" className="nav__me">
               {user.avatarUrl ? <img src={user.avatarUrl} alt="" width={28} height={28} /> : null}
               <span>{user.username}</span>
-              {unread.contact > 0 && <span className="dot" aria-label="Réponse du staff à ta demande">{unread.contact}</span>}
+              {unread.contact > 0 && <span className="dot" aria-label={t('Réponse du staff à ta demande')}>{unread.contact}</span>}
             </NavLink>
           ) : (
-            <a className="btn btn--discord" href={loginUrl(location.pathname)}>Se connecter avec Discord</a>
+            <a className="btn btn--discord" href={loginUrl(location.pathname)}>{t('Se connecter avec Discord')}</a>
           ))}
         </nav>
       </div>
@@ -95,8 +97,8 @@ function Header() {
 function NotFound() {
   return (
     <section className="page narrow">
-      <h1 className="page-title">Page introuvable</h1>
-      <p>Cette adresse ne mène nulle part. <Link to="/">Retour à l'accueil</Link></p>
+      <h1 className="page-title">{t('Page introuvable')}</h1>
+      <p>{t('Cette adresse ne mène nulle part.')} <Link to="/">{t('Retour à l\'accueil')}</Link></p>
     </section>
   );
 }
@@ -111,7 +113,7 @@ export default function App() {
 
   return (
     <SessionContext.Provider value={{ user, ready, setUser }}>
-      <a className="skip" href="#contenu">Aller au contenu</a>
+      <a className="skip" href="#contenu">{t('Aller au contenu')}</a>
       <Header />
       <main id="contenu">
         <Routes>

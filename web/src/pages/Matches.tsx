@@ -4,6 +4,7 @@ import { useAsync } from '../hooks';
 import { fmtDay } from '../format';
 import { MatchRow, roundLabel, Loading, ErrorState, Empty } from '../components';
 import { useSession } from '../App';
+import { t } from '../i18n';
 
 export default function Matches() {
   const { user } = useSession();
@@ -28,15 +29,15 @@ export default function Matches() {
 
   return (
     <section className="page">
-      <h1 className="page-title">Matchs</h1>
-      <div className="filters" role="group" aria-label="Filtres">
+      <h1 className="page-title">{t('Matchs')}</h1>
+      <div className="filters" role="group" aria-label={t('Filtres')}>
         <div className="segmented">
-          <button aria-pressed={view === 'a-venir'} onClick={() => set('vue')}>À venir</button>
-          <button aria-pressed={view === 'termines'} onClick={() => set('vue', 'resultats')}>Résultats</button>
+          <button aria-pressed={view === 'a-venir'} onClick={() => set('vue')}>{t('À venir')}</button>
+          <button aria-pressed={view === 'termines'} onClick={() => set('vue', 'resultats')}>{t('Résultats')}</button>
         </div>
         {season.data && season.data.divisions.length > 1 && (
           <div className="segmented">
-            <button aria-pressed={!division} onClick={() => set('division')}>Toutes</button>
+            <button aria-pressed={!division} onClick={() => set('division')}>{t('Toutes')}</button>
             {season.data.divisions.map((d) => (
               <button key={d.tier} aria-pressed={division === d.tier} onClick={() => set('division', String(d.tier))}>D{d.tier}</button>
             ))}
@@ -45,7 +46,7 @@ export default function Matches() {
       </div>
 
       {matches.loading ? <Loading /> : matches.error ? <ErrorState message={matches.error} /> : list.length === 0 ? (
-        <Empty>{view === 'a-venir' ? 'Aucun match programmé pour le moment.' : 'Aucun résultat pour le moment.'}</Empty>
+        <Empty>{view === 'a-venir' ? t('Aucun match programmé pour le moment.') : t('Aucun résultat pour le moment.')}</Empty>
       ) : (
         [...groups.entries()].map(([key, ms]) => {
           const [round, day] = key.split('|');

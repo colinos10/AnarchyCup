@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Match, Team, TeamRef } from './api';
 import { fmtShort, fmtTime, isFinished, MATCH_STATUS } from './format';
+import { t, tn } from './i18n';
 
 export function TeamBadge({ team, size = 40 }: { team: { tag: string; logoUrl?: string | null } | null; size?: number }) {
   if (!team) return <span className="badge badge--empty" style={{ width: size, height: size }} aria-hidden />;
@@ -16,7 +17,7 @@ export function TeamBadge({ team, size = 40 }: { team: { tag: string; logoUrl?: 
 }
 
 export function TeamName({ team }: { team: TeamRef | null }) {
-  if (!team) return <span className="muted">À déterminer</span>;
+  if (!team) return <span className="muted">{t('À déterminer')}</span>;
   return (
     <Link className="team-link" to={`/equipes/${team.tag}`}>
       <strong>{team.tag}</strong> <span className="team-link__name">{team.name}</span>
@@ -59,7 +60,7 @@ export function MatchRow({ match, highlight }: { match: Match; highlight?: strin
 }
 
 export function Loading() {
-  return <p className="state" role="status">Chargement…</p>;
+  return <p className="state" role="status">{t('Chargement…')}</p>;
 }
 
 export function ErrorState({ message }: { message: string }) {
@@ -71,10 +72,10 @@ export function Empty({ children }: { children: React.ReactNode }) {
 }
 
 export function roundLabel(m: Match) {
-  if (m.phase === 'division') return `Division ${m.divisionTier}, journée ${m.round}`;
-  if (m.phase === 'seeding') return `Placement, ronde ${m.round}`;
-  if (m.phase === 'playoffs') return `Playoffs, tour ${m.round}`;
-  return `Barrages, tour ${m.round}`;
+  if (m.phase === 'division') return t('Division {d}, journée {r}', { d: m.divisionTier ?? '', r: m.round });
+  if (m.phase === 'seeding') return t('Placement, ronde {r}', { r: m.round });
+  if (m.phase === 'playoffs') return t('Playoffs, tour {r}', { r: m.round });
+  return t('Barrages, tour {r}', { r: m.round });
 }
 
 export function rosterOf(team: Team) {
@@ -90,19 +91,19 @@ export function Countdown({ to }: { to: string }) {
   const target = new Date(to).getTime();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, []);
   const left = Math.max(0, target - now);
   const parts = [
-    { n: Math.floor(left / 86_400_000), l: 'jours' },
-    { n: Math.floor(left / 3_600_000) % 24, l: 'heures' },
-    { n: Math.floor(left / 60_000) % 60, l: 'min' },
-    { n: Math.floor(left / 1000) % 60, l: 's' }
+    { n: Math.floor(left / 86_400_000), l: t('jours') },
+    { n: Math.floor(left / 3_600_000) % 24, l: t('heures') },
+    { n: Math.floor(left / 60_000) % 60, l: t('min') },
+    { n: Math.floor(left / 1000) % 60, l: t('s') }
   ];
-  if (left === 0) return <p className="countdown__now">C'est parti !</p>;
+  if (left === 0) return <p className="countdown__now">{t('C\'est parti !')}</p>;
   return (
-    <ol className="countdown" aria-label={`Dans ${parts[0].n} jours, ${parts[1].n} heures et ${parts[2].n} minutes`}>
+    <ol className="countdown" aria-label={t('Dans {d} jours, {h} heures et {m} minutes', { d: parts[0].n, h: parts[1].n, m: parts[2].n })}>
       {parts.map((p) => (
         <li key={p.l} aria-hidden="true"><span>{String(p.n).padStart(2, '0')}</span>{p.l}</li>
       ))}

@@ -50,6 +50,7 @@ Le site (dossier `web/`, React + Vite) est construit par `start.js` et servi par
 - Construction manuelle : `npm run build:web`
 - Connexion Discord : renseigner `PUBLIC_URL` et `DISCORD_CLIENT_SECRET`, et ajouter `PUBLIC_URL/auth/discord/callback` dans le portail développeur Discord (OAuth2 → Redirects).
 - Le règlement affiché se modifie dans `web/src/pages/Rules.tsx`.
+- Langues : français, anglais, espagnol, portugais, russe (menu dans l'en-tête). Le texte français sert de clé : `t('Matchs')` dans le code, et sa traduction dans `web/src/locales/en.ts`, `es.ts`, `pt.ts`, `ru.ts`. Après avoir ajouté ou modifié un texte, `npm run i18n:check` liste ce qui manque. Un texte sans traduction s'affiche en français.
 
 ## Jour de match (Discord)
 

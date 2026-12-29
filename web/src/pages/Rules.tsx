@@ -1,4 +1,5 @@
 // ✏️ Règlement de l'Anarchy Cup : ce texte est un point de départ, à adapter librement.
+import { t } from '../i18n';
 // Chaque section = un titre + des paragraphes ou des listes.
 
 const SECTIONS: { title: string; body: (string | string[])[] }[] = [
@@ -58,13 +59,13 @@ const SECTIONS: { title: string; body: (string | string[])[] }[] = [
 export default function Rules() {
   return (
     <section className="page narrow prose">
-      <h1 className="page-title">Règlement</h1>
+      <h1 className="page-title">{t('Règlement')}</h1>
       {SECTIONS.map((s) => (
         <section key={s.title}>
-          <h2>{s.title}</h2>
+          <h2>{t(s.title)}</h2>
           {s.body.map((b, i) => Array.isArray(b)
-            ? <ul key={i}>{b.map((li) => <li key={li}>{li}</li>)}</ul>
-            : <p key={i}>{b}</p>)}
+            ? <ul key={i}>{b.map((li) => <li key={li}>{t(li)}</li>)}</ul>
+            : <p key={i}>{t(b)}</p>)}
         </section>
       ))}
     </section>
